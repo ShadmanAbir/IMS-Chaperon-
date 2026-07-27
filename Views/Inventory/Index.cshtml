@@ -1,0 +1,182 @@
+@model IEnumerable<IMS.ViewModels.InventoryViewModel>
+
+@{
+    ViewData["Title"] = "Inventory Plans";
+}
+
+<div class="container-fluid">
+    <!-- Breadcrumb -->
+    <nav class="modern-breadcrumb mb-3">
+        <a href="@Url.Action("Index", "Home")">Inventory Plans</a>
+        <span class="mx-2">></span>
+        <span class="active">NOV inventory - Warehouse A</span>
+    </nav>
+
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">[MONTHLY] NOV INVENTORY - WAREHOUSE A</h2>
+            <span class="badge badge-modern badge-processing">Processing</span>
+        </div>
+        <div>
+            <button class="btn btn-modern btn-modern-primary">Complete inventory</button>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left Column - Basic Information -->
+        <div class="col-lg-4">
+            <div class="modern-card">
+                <div class="modern-card-header">
+                    <i class="fas fa-info-circle me-2"></i>Basic information
+                </div>
+                <div class="modern-card-body">
+                    <div class="mb-3">
+                        <label class="text-muted small">Location</label>
+                        <div class="fw-semibold d-flex align-items-center gap-2">
+                            Warehouse A
+                            <i class="fas fa-info-circle text-muted"></i>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small">Inventory Date</label>
+                        <div class="fw-semibold">Nov 23, 2023</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small">Product</label>
+                        <div class="fw-semibold">All (50 products)</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small">Assignee</label>
+                        <div class="d-flex align-items-center gap-2">
+                            <div style="width: 32px; height: 32px; border-radius: 50%; background: #17a2b8; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold;">
+                                SH
+                            </div>
+                            <span class="fw-semibold">Sharon Hoffman</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <label class="text-muted small">Progress</label>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-semibold">25 / 50 products</span>
+                            <span class="text-primary-modern fw-semibold">50%</span>
+                        </div>
+                        <div class="progress-modern">
+                            <div class="progress-bar" style="width: 50%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column - Product List -->
+        <div class="col-lg-8">
+            <div class="modern-card">
+                <div class="modern-card-header d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-list me-2"></i>Product list</span>
+                    <div class="search-filter-bar" style="margin: 0; padding: 0; box-shadow: none; background: transparent;">
+                        <i class="fas fa-search text-muted"></i>
+                        <input type="text" class="search-input" placeholder="Search" style="max-width: 250px;" />
+                    </div>
+                </div>
+                <div class="modern-card-body p-0">
+                    <div class="modern-table">
+                        <table class="table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>NO</th>
+                                    <th>IMAGE</th>
+                                    <th>PRODUCT NAME</th>
+                                    <th>ON HAND</th>
+                                    <th>COUNTED</th>
+                                    <th>DIFFERENCE</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.Any())
+                                {
+                                    int index = 1;
+                                    @foreach (var item in Model.Take(10))
+                                    {
+                                        <tr>
+                                            <td>@index</td>
+                                            <td>
+                                                <div style="width: 40px; height: 40px; border-radius: 8px; overflow: hidden; background: #17a2b8; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                                                    @item.ProductName.Substring(0, Math.Min(2, item.ProductName.Length))
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="fw-semibold">@item.ProductName</div>
+                                            </td>
+                                            <td>@item.QuantityInKg.ToString("N0")</td>
+                                            <td>@item.QuantityInKg.ToString("N0")</td>
+                                            <td>
+                                                <span class="text-success">0</span>
+                                            </td>
+                                        </tr>
+                                        index++;
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="6" class="text-center py-5">
+                                            <i class="fas fa-box-open fa-2x text-muted mb-2"></i>
+                                            <p class="text-muted mb-0">No inventory records found</p>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    @if (Model.Any())
+                    {
+                        <div class="d-flex justify-content-center p-3">
+                            <nav>
+                                <ul class="pagination mb-0">
+                                    <li class="page-item"><a class="page-link" href="#"><i class="fas fa-chevron-left"></i></a></li>
+                                    <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                                    <li class="page-item"><a class="page-link" href="#">2</a></li>
+                                    <li class="page-item"><a class="page-link" href="#">3</a></li>
+                                    <li class="page-item"><a class="page-link" href="#">4</a></li>
+                                    <li class="page-item disabled"><a class="page-link" href="#">...</a></li>
+                                    <li class="page-item"><a class="page-link" href="#">10</a></li>
+                                    <li class="page-item"><a class="page-link" href="#">11</a></li>
+                                    <li class="page-item"><a class="page-link" href="#"><i class="fas fa-chevron-right"></i></a></li>
+                                </ul>
+                            </nav>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show position-fixed" style="top: 80px; right: 20px; z-index: 9999; min-width: 300px;">
+        <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show position-fixed" style="top: 80px; right: 20px; z-index: 9999; min-width: 300px;">
+        <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        // Auto-dismiss alerts after 5 seconds
+        setTimeout(function() {
+            $('.alert').fadeOut('slow');
+        }, 5000);
+    </script>
+}

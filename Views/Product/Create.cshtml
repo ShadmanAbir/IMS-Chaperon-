@@ -1,0 +1,361 @@
+@model IMS.ViewModels.ProductViewModel
+
+@{
+    ViewData["Title"] = "Create Product";
+}
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Create New Product</h3>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create" method="post" enctype="multipart/form-data">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label asp-for="Name" class="control-label"></label>
+                                    <input asp-for="Name" class="form-control" placeholder="Enter product name" />
+                                    <span asp-validation-for="Name" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label asp-for="Description" class="control-label"></label>
+                            <textarea asp-for="Description" class="form-control" rows="3" placeholder="Enter product description"></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label asp-for="ImagePath" class="control-label">Product Image</label>
+                            <input type="file" name="ImageFile" class="form-control" accept=".jpg,.jpeg,.png,.gif,.bmp,.webp" />
+                            <small class="form-text text-muted">Supported formats: JPG, PNG, GIF, BMP, WEBP (Max 5MB)</small>
+                            <span asp-validation-for="ImageFile" class="text-danger"></span>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label asp-for="Barcode" class="control-label">Barcode (Optional)</label>
+                                    <input asp-for="Barcode" class="form-control" placeholder="Enter barcode if available" />
+                                    <span asp-validation-for="Barcode" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group form-check mt-4">
+                                    <input asp-for="IsActive" class="form-check-input" />
+                                    <label asp-for="IsActive" class="form-check-label"></label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Unit Configuration Section -->
+                        <div class="card mt-4">
+                            <div class="card-header bg-info text-white">
+                                <h5 class="card-title mb-0">
+                                    <i class="fas fa-balance-scale"></i> Unit Configuration
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <p class="text-muted">Configure which units can be used for this product in different contexts:</p>
+                                
+                                <div class="row">
+                                    <!-- Purchase Units -->
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <label class="control-label">
+                                                <i class="fas fa-shopping-cart text-primary"></i> Purchase Units
+                                            </label>
+                                            <div id="purchaseUnitsContainer">
+                                                @foreach (var unit in ViewBag.Units)
+                                                {
+                                                    <div class="form-check mb-2">
+                                                        <input type="checkbox" 
+                                                               name="PurchaseUnits" 
+                                                               value="@unit.UnitConversionId" 
+                                                               class="form-check-input purchase-unit-checkbox"
+                                                               id="purchase_@unit.UnitConversionId" />
+                                                        <label class="form-check-label" for="purchase_@unit.UnitConversionId">
+                                                            @unit.UnitName (@unit.UnitSymbol)
+                                                        </label>
+                                                        <div class="form-check">
+                                                            <input type="radio" 
+                                                                   name="DefaultPurchaseUnit" 
+                                                                   value="@unit.UnitConversionId" 
+                                                                   class="form-check-input default-purchase-unit"
+                                                                   id="default_purchase_@unit.UnitConversionId" 
+                                                                   disabled />
+                                                            <label class="form-check-label small text-muted" for="default_purchase_@unit.UnitConversionId">
+                                                                Default
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Sale Units -->
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <label class="control-label">
+                                                <i class="fas fa-tag text-success"></i> Sale Units
+                                            </label>
+                                            <div id="saleUnitsContainer">
+                                                @foreach (var unit in ViewBag.Units)
+                                                {
+                                                    <div class="form-check mb-2">
+                                                        <input type="checkbox" 
+                                                               name="SaleUnits" 
+                                                               value="@unit.UnitConversionId" 
+                                                               class="form-check-input sale-unit-checkbox"
+                                                               id="sale_@unit.UnitConversionId" />
+                                                        <label class="form-check-label" for="sale_@unit.UnitConversionId">
+                                                            @unit.UnitName (@unit.UnitSymbol)
+                                                        </label>
+                                                        <div class="form-check">
+                                                            <input type="radio" 
+                                                                   name="DefaultSaleUnit" 
+                                                                   value="@unit.UnitConversionId" 
+                                                                   class="form-check-input default-sale-unit"
+                                                                   id="default_sale_@unit.UnitConversionId" 
+                                                                   disabled />
+                                                            <label class="form-check-label small text-muted" for="default_sale_@unit.UnitConversionId">
+                                                                Default
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Storage Units -->
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <label class="control-label">
+                                                <i class="fas fa-warehouse text-info"></i> Storage Units
+                                            </label>
+                                            <div id="storageUnitsContainer">
+                                                @foreach (var unit in ViewBag.Units)
+                                                {
+                                                    <div class="form-check mb-2">
+                                                        <input type="checkbox" 
+                                                               name="StorageUnits" 
+                                                               value="@unit.UnitConversionId" 
+                                                               class="form-check-input storage-unit-checkbox"
+                                                               id="storage_@unit.UnitConversionId" />
+                                                        <label class="form-check-label" for="storage_@unit.UnitConversionId">
+                                                            @unit.UnitName (@unit.UnitSymbol)
+                                                        </label>
+                                                        <div class="form-check">
+                                                            <input type="radio" 
+                                                                   name="DefaultStorageUnit" 
+                                                                   value="@unit.UnitConversionId" 
+                                                                   class="form-check-input default-storage-unit"
+                                                                   id="default_storage_@unit.UnitConversionId" 
+                                                                   disabled />
+                                                            <label class="form-check-label small text-muted" for="default_storage_@unit.UnitConversionId">
+                                                                Default
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="alert alert-info mt-3">
+                                    <h6><i class="fas fa-info-circle"></i> How it works:</h6>
+                                    <ul class="mb-0">
+                                        <li><strong>Check units</strong> to make them available for each context</li>
+                                        <li><strong>Select a default unit</strong> for each context (only enabled when unit is checked)</li>
+                                        <li>During purchase/sale, only the relevant units will be shown in dropdowns</li>
+                                        <li>System handles automatic unit conversion between contexts</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group mt-4">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-plus"></i> Create Product
+                            </button>
+                            <a asp-action="Index" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to List
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Product Creation Info Modal -->
+<div class="modal fade" id="productInfoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Product Creation Process</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>When you create a product, the system will automatically:</p>
+                <ul>
+                    <li>Generate a unique product code (PRD-YYYYMMDD-XXXX)</li>
+                    <li>Upload and store your product image</li>
+                    <li>Generate a barcode for the product</li>
+                    <li>Create a QR code with product information</li>
+                    <li>Make the product available for inventory management</li>
+                </ul>
+                <p class="text-info">
+                    <i class="fas fa-info-circle"></i> The barcode and QR code will be available for printing after product creation.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    
+    <script>
+        $(document).ready(function() {
+            // Show info modal on page load
+            $('#productInfoModal').modal('show');
+            
+            // File input validation
+            $('input[type="file"]').on('change', function() {
+                const file = this.files[0];
+                if (file) {
+                    const fileSize = file.size / 1024 / 1024; // in MB
+                    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/bmp', 'image/webp'];
+                    
+                    if (fileSize > 5) {
+                        alert('File size exceeds 5MB limit!');
+                        $(this).val('');
+                        return;
+                    }
+                    
+                    if (!allowedTypes.includes(file.type)) {
+                        alert('Please select a valid image file (JPG, PNG, GIF, BMP, WEBP)!');
+                        $(this).val('');
+                        return;
+                    }
+                }
+            });
+            
+            // Unit configuration handlers
+            // Enable/disable default unit radio buttons based on checkbox selection
+            $('.purchase-unit-checkbox').on('change', function() {
+                const unitId = $(this).val();
+                const defaultRadio = $(`#default_purchase_${unitId}`);
+                defaultRadio.prop('disabled', !this.checked);
+                if (!this.checked) {
+                    defaultRadio.prop('checked', false);
+                }
+            });
+            
+            $('.sale-unit-checkbox').on('change', function() {
+                const unitId = $(this).val();
+                const defaultRadio = $(`#default_sale_${unitId}`);
+                defaultRadio.prop('disabled', !this.checked);
+                if (!this.checked) {
+                    defaultRadio.prop('checked', false);
+                }
+            });
+            
+            $('.storage-unit-checkbox').on('change', function() {
+                const unitId = $(this).val();
+                const defaultRadio = $(`#default_storage_${unitId}`);
+                defaultRadio.prop('disabled', !this.checked);
+                if (!this.checked) {
+                    defaultRadio.prop('checked', false);
+                }
+            });
+            
+            // Ensure only one default unit per context
+            $('.default-purchase-unit').on('change', function() {
+                if (this.checked) {
+                    $('.default-purchase-unit').not(this).prop('checked', false);
+                }
+            });
+            
+            $('.default-sale-unit').on('change', function() {
+                if (this.checked) {
+                    $('.default-sale-unit').not(this).prop('checked', false);
+                }
+            });
+            
+            $('.default-storage-unit').on('change', function() {
+                if (this.checked) {
+                    $('.default-storage-unit').not(this).prop('checked', false);
+                }
+            });
+            
+            // Form submission handler to collect unit data
+            $('form').on('submit', function(e) {
+                // Collect selected units for each context
+                const purchaseUnits = [];
+                const saleUnits = [];
+                const storageUnits = [];
+                
+                $('.purchase-unit-checkbox:checked').each(function() {
+                    const unitId = $(this).val();
+                    const isDefault = $(`#default_purchase_${unitId}`).is(':checked');
+                    purchaseUnits.push({
+                        unitId: unitId,
+                        isDefault: isDefault
+                    });
+                });
+                
+                $('.sale-unit-checkbox:checked').each(function() {
+                    const unitId = $(this).val();
+                    const isDefault = $(`#default_sale_${unitId}`).is(':checked');
+                    saleUnits.push({
+                        unitId: unitId,
+                        isDefault: isDefault
+                    });
+                });
+                
+                $('.storage-unit-checkbox:checked').each(function() {
+                    const unitId = $(this).val();
+                    const isDefault = $(`#default_storage_${unitId}`).is(':checked');
+                    storageUnits.push({
+                        unitId: unitId,
+                        isDefault: isDefault
+                    });
+                });
+                
+                // Add hidden inputs to form
+                $('<input>').attr({
+                    type: 'hidden',
+                    name: 'PurchaseUnitsData',
+                    value: JSON.stringify(purchaseUnits)
+                }).appendTo(this);
+                
+                $('<input>').attr({
+                    type: 'hidden',
+                    name: 'SaleUnitsData',
+                    value: JSON.stringify(saleUnits)
+                }).appendTo(this);
+                
+                $('<input>').attr({
+                    type: 'hidden',
+                    name: 'StorageUnitsData',
+                    value: JSON.stringify(storageUnits)
+                }).appendTo(this);
+            });
+        });
+    </script>
+}

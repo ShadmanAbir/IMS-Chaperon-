@@ -1,0 +1,152 @@
+@model IMS.ViewModels.SaleViewModel
+
+@{
+    ViewData["Title"] = "Print Receipt";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - IMS</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        @@media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                font-size: 12px;
+            }
+            .receipt-header {
+                text-align: center;
+                margin-bottom: 20px;
+            }
+            .receipt-table th, .receipt-table td {
+                padding: 5px;
+                font-size: 11px;
+            }
+        }
+        .receipt-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .receipt-header {
+            text-align: center;
+            border-bottom: 2px solid #000;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        .receipt-info {
+            margin-bottom: 20px;
+        }
+        .receipt-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        .receipt-table th, .receipt-table td {
+            border: 1px solid #000;
+            padding: 8px;
+            text-align: left;
+        }
+        .receipt-table th {
+            background-color: #f0f0f0;
+            font-weight: bold;
+        }
+        .text-right {
+            text-align: right;
+        }
+        .total-row {
+            font-weight: bold;
+            background-color: #f0f0f0;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 15px;
+            border-top: 1px solid #000;
+        }
+    </style>
+</head>
+<body>
+    <div class="receipt-container">
+        <div class="receipt-header">
+            <h2>RICE VENDOR</h2>
+            <h4>INVENTORY MANAGEMENT SYSTEM</h4>
+            <p>123 Rice Street, Grain City<br>Phone: (555) 123-4567 | Email: info@ricevendor.com</p>
+        </div>
+
+        <div class="receipt-info">
+            <div class="row">
+                <div class="col-6">
+                    <p><strong>Receipt #: </strong> @Model.SaleCode</p>
+                    <p><strong>Customer: </strong> @Model.CustomerName</p>
+                    <p><strong>Date: </strong> @Model.SaleDate.ToString("yyyy-MM-dd HH:mm")</p>
+                </div>
+                <div class="col-6">
+                    <p><strong>Payment Method: </strong> @Model.PaymentMethod</p>
+                    @if (!string.IsNullOrEmpty(Model.PaymentReference))
+                    {
+                        <p><strong>Reference: </strong> @Model.PaymentReference</p>
+                    }
+                    <p><strong>Status: </strong> @Model.Status</p>
+                </div>
+            </div>
+        </div>
+
+        <table class="receipt-table">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Unit</th>
+                    <th>Quantity</th>
+                    <th>Unit Price</th>
+                    <th class="text-right">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.SaleItems)
+                {
+                    <tr>
+                        <td>@item.ProductName</td>
+                        <td>@item.UnitName</td>
+                        <td>@item.Quantity</td>
+                        <td class="text-right">@item.UnitPrice.ToString("C")</td>
+                        <td class="text-right">@item.SubTotal.ToString("C")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="total-row">
+                    <td colspan="4" class="text-right"><strong>Total Amount:</strong></td>
+                    <td class="text-right"><strong>@Model.TotalAmount.ToString("C")</strong></td>
+                </tr>
+                <tr>
+                    <td colspan="4" class="text-right">Paid Amount:</td>
+                    <td class="text-right">@Model.PaidAmount.ToString("C")</td>
+                </tr>
+                <tr class="total-row">
+                    <td colspan="4" class="text-right"><strong>Due Amount:</strong></td>
+                    <td class="text-right"><strong>@Model.DueAmount.ToString("C")</strong></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <div class="footer">
+            <p>Thank you for your business!</p>
+            <p>This is a computer generated receipt. No signature required.</p>
+            <p class="no-print">
+                <button class="btn btn-primary" onclick="window.print()">Print Receipt</button>
+                <a href="@Url.Action("Index", "Sale")" class="btn btn-secondary">Back to Sales</a>
+            </p>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

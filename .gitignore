@@ -1,0 +1,51 @@
+# Build results
+bin/
+obj/
+out/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Local tool / agent caches
+.qoder/
+.mcp-debug-tools/
+
+# EF Core / local databases
+*.mdf
+*.ldf
+*.ndf
+
+# Logs & temp
+*.log
+*.tmp
+[Tt]emp/
+
+# NuGet
+*.nupkg
+packages/
+project.lock.json
+
+# User secrets & local overrides
+appsettings.*.local.json
+secrets.json
+
+# OS junk
+Thumbs.db
+.DS_Store
+
+# Generated runtime content (product media)
+wwwroot/ProductImages/*
+wwwroot/ProductBarcodes/*
+wwwroot/ProductQR/*
+!wwwroot/ProductImages/.gitkeep
+!wwwroot/ProductBarcodes/.gitkeep
+!wwwroot/ProductQR/.gitkeep
+
+# Node (client libs are committed under wwwroot/lib)
+node_modules/

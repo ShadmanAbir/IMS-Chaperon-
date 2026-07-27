@@ -1,0 +1,120 @@
+@{
+    ViewData["Title"] = "Unit Management Demo";
+}
+
+<div class="container mt-4">
+    <h2>Unit Management System Demo</h2>
+    
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>All Available Units</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group">
+                        @foreach (var unit in ViewBag.AllUnits)
+                        {
+                            <li class="list-group-item">
+                                <strong>@unit.UnitName</strong> (@unit.UnitSymbol)
+                                <br />
+                                <small class="text-muted">
+                                    Type: @unit.UnitType | 
+                                    Buy: @(unit.CanBuy ? "✓" : "✗") | 
+                                    Sell: @(unit.CanSell ? "✓" : "✗") | 
+                                    Store: @(unit.CanStore ? "✓" : "✗")
+                                </small>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-8">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header bg-primary text-white">
+                            <h6>Purchase Units</h6>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-group">
+                                @foreach (var unit in ViewBag.PurchaseUnits)
+                                {
+                                    <li class="list-group-item">@unit.UnitName (@unit.UnitSymbol)</li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header bg-success text-white">
+                            <h6>Sale Units</h6>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-group">
+                                @foreach (var unit in ViewBag.SaleUnits)
+                                {
+                                    <li class="list-group-item">@unit.UnitName (@unit.UnitSymbol)</li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header bg-info text-white">
+                            <h6>Storage Units</h6>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-group">
+                                @foreach (var unit in ViewBag.StorageUnits)
+                                {
+                                    <li class="list-group-item">@unit.UnitName (@unit.UnitSymbol)</li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>How It Works</h5>
+                </div>
+                <div class="card-body">
+                    <h6>Key Features:</h6>
+                    <ul>
+                        <li><strong>Context-Aware Units</strong>: Different units shown for Purchase, Sale, and Storage contexts</li>
+                        <li><strong>Product-Specific Configuration</strong>: Each product can have its own unit configuration</li>
+                        <li><strong>Unit Conversion</strong>: Automatic conversion between units using conversion factors</li>
+                        <li><strong>Flexible Assignment</strong>: Units can be assigned to specific contexts with priority ordering</li>
+                    </ul>
+                    
+                    <h6>Implementation:</h6>
+                    <ol>
+                        <li>Create units in UnitConversion table with conversion factors</li>
+                        <li>Assign units to products with specific contexts (Purchase/Sale/Storage)</li>
+                        <li>System automatically shows relevant units based on context</li>
+                        <li>Handles unit conversion automatically during transactions</li>
+                    </ol>
+                    
+                    <div class="alert alert-info">
+                        <h6>Example Usage:</h6>
+                        <p><strong>Purchase Context:</strong> Product A can be purchased in 25kg sacks and 50kg sacks</p>
+                        <p><strong>Sale Context:</strong> Product A can be sold in kg, tons, or pieces</p>
+                        <p><strong>Storage Context:</strong> Product A is stored in kg and tons</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

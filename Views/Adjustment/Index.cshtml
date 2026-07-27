@@ -1,0 +1,124 @@
+@model IEnumerable<IMS.Models.InventoryAdjustment>
+
+@{
+    ViewData["Title"] = "Inventory Adjustments";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Inventory Adjustments</h2>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="fas fa-plus"></i> New Adjustment
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Product</th>
+                            <th>Warehouse</th>
+                            <th>Lot Number</th>
+                            <th>Type</th>
+                            <th>Reason</th>
+                            <th>Adjustment</th>
+                            <th>Adjusted By</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var adjustment in Model)
+                        {
+                            <tr>
+                                <td>@adjustment.AdjustmentDate.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>@adjustment.Inventory?.Product?.Name</td>
+                                <td>@adjustment.Inventory?.Warehouse?.Name</td>
+                                <td>@adjustment.Inventory?.LotNumber</td>
+                                <td>
+                                    <span class="badge bg-info">@adjustment.Type.ToString()</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">@adjustment.Reason.ToString().Replace("_", " ")</span>
+                                </td>
+                                <td>
+                                    @if (adjustment.AdjustedQuantityInKg != 0)
+                                    {
+                                        <div class="text-@(adjustment.AdjustedQuantityInKg > 0 ? "success" : "danger")">
+                                            KG: @adjustment.AdjustedQuantityInKg
+                                        </div>
+                                    }
+                                    @if (adjustment.AdjustedQuantityInSacks25 != 0)
+                                    {
+                                        <div class="text-@(adjustment.AdjustedQuantityInSacks25 > 0 ? "success" : "danger")">
+                                            25kg Sacks: @adjustment.AdjustedQuantityInSacks25
+                                        </div>
+                                    }
+                                    @if (adjustment.AdjustedQuantityInSacks50 != 0)
+                                    {
+                                        <div class="text-@(adjustment.AdjustedQuantityInSacks50 > 0 ? "success" : "danger")">
+                                            50kg Sacks: @adjustment.AdjustedQuantityInSacks50
+                                        </div>
+                                    }
+                                    @if (adjustment.AdjustedQuantityInTons != 0)
+                                    {
+                                        <div class="text-@(adjustment.AdjustedQuantityInTons > 0 ? "success" : "danger")">
+                                            Tons: @adjustment.AdjustedQuantityInTons
+                                        </div>
+                                    }
+                                    @if (adjustment.AdjustedLooseSacks != 0)
+                                    {
+                                        <div class="text-@(adjustment.AdjustedLooseSacks > 0 ? "success" : "danger")">
+                                            Loose Sacks: @adjustment.AdjustedLooseSacks
+                                        </div>
+                                    }
+                                </td>
+                                <td>@adjustment.AdjustedBy</td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-info" onclick="showDetails(@adjustment.Id)">
+                                        <i class="fas fa-info-circle"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Adjustment Details Modal -->
+<div class="modal fade" id="detailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Adjustment Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="detailsContent">
+                <!-- Content will be loaded dynamically -->
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function showDetails(adjustmentId) {
+            // This would typically load the details via AJAX
+            alert('Details feature would load here. In a real implementation, this would show full adjustment details.');
+        }
+    </script>
+}

@@ -1,0 +1,78 @@
+@model IMS.ViewModels.CreateLooseSackViewModel
+
+@{
+    ViewData["Title"] = "Create Loose Sack";
+}
+
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <h2>Create Loose Sack</h2>
+            <h4>Product: @Model.Name</h4>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h5>Product Information</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-3">Product Code</dt>
+                        <dd class="col-sm-9">@Model.ProductCode</dd>
+                        
+                        <dt class="col-sm-3">Warehouse</dt>
+                        <dd class="col-sm-9">@Model.WarehouseName</dd>
+                        
+                        <dt class="col-sm-3">Current Inventory</dt>
+                        <dd class="col-sm-9">
+                            @Model.QuantityInKg.ToString("F2") kg<br>
+                            @Model.QuantityInSacks25.ToString("F0") x 25kg Sacks<br>
+                            @Model.QuantityInSacks50.ToString("F0") x 50kg Sacks<br>
+                            @Model.QuantityInTons.ToString("F2") Tons
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5>Create Loose Sack</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="CreateLooseSack" method="post">
+                        <input type="hidden" name="productId" value="@Model.ProductId" />
+                        <input type="hidden" name="warehouseId" value="@Model.WarehouseId" />
+                        
+                        <div class="form-group">
+                            <label class="control-label">Select Sack Type to Convert</label>
+                            <select name="sackType" class="form-control" required>
+                                <option value="">-- Select Sack Type --</option>
+                                <option value="25">25kg Sack</option>
+                                <option value="50">50kg Sack</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group mt-3">
+                            <p class="text-info">
+                                <strong>Note:</strong> This will convert one full sack of the selected type into a loose sack 
+                                that can be sold in smaller KG quantities. The inventory will be reduced by the sack weight.
+                            </p>
+                        </div>
+                        
+                        <div class="form-group mt-3">
+                            <input type="submit" value="Create Loose Sack" class="btn btn-primary" />
+                            <a asp-action="Index" asp-controller="Product" class="btn btn-secondary">Back to Products</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show position-fixed" style="top: 20px; right: 20px; z-index: 9999;">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}

@@ -1,0 +1,230 @@
+@model IMS.Services.DashboardViewModel
+
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">DASHBOARD</h2>
+            <nav class="modern-breadcrumb">
+                <span class="active">Dashboard</span>
+            </nav>
+        </div>
+        <div>
+            <a href="#" class="btn btn-modern btn-modern-outline">
+                <i class="fas fa-filter"></i> Filter
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Cards Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card primary">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label">Total Items</div>
+                        <div class="stat-value">@Model.ProductCount</div>
+                        <a href="@Url.Action("Index", "Product")" class="stat-link">
+                            View detail <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                    <div style="font-size: 2rem; color: var(--primary-color); opacity: 0.2;">
+                        <i class="fas fa-box"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card warning">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label">Low-Stock Alerts</div>
+                        <div class="stat-value">@Model.InventorySummary.LowStockCount</div>
+                        <a href="#" class="stat-link">
+                            View detail <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                    <div style="font-size: 2rem; color: var(--warning-color); opacity: 0.2;">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card success">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label">To be delivered</div>
+                        <div class="stat-value">@Model.VendorCount</div>
+                        <a href="@Url.Action("Index", "Vendor")" class="stat-link">
+                            View detail <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                    <div style="font-size: 2rem; color: var(--success-color); opacity: 0.2;">
+                        <i class="fas fa-truck"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card info">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label">To be ordered</div>
+                        <div class="stat-value">@Model.CustomerCount</div>
+                        <a href="@Url.Action("Index", "Customer")" class="stat-link">
+                            View detail <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                    <div style="font-size: 2rem; color: var(--info-color); opacity: 0.2;">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Row -->
+    <div class="row g-4">
+        <!-- Inventory Plans -->
+        <div class="col-lg-6">
+            <div class="modern-card">
+                <div class="modern-card-header d-flex justify-content-between align-items-center">
+                    <span>Inventory Plans</span>
+                    <a href="@Url.Action("InventoryDashboard", "Home")" class="stat-link">
+                        View detail <i class="fas fa-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="modern-card-body">
+                    <p class="text-muted mb-3">This month (3)</p>
+                    
+                    @if (Model.RecentTransactions.Any())
+                    {
+                        @foreach (var transaction in Model.RecentTransactions.Take(3))
+                        {
+                            <div class="inventory-plan-card">
+                                <div class="inventory-plan-icon">
+                                    <i class="fas fa-clipboard-list"></i>
+                                </div>
+                                <div class="inventory-plan-info">
+                                    <div class="inventory-plan-title">[@transaction.TypeName] @transaction.Code</div>
+                                    <div class="inventory-plan-subtitle">@transaction.Date.ToString("MMM dd, yyyy")</div>
+                                    <div class="inventory-plan-progress">
+                                        <div class="progress-modern">
+                                            <div class="progress-bar" style="width: 75%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <span class="badge badge-modern badge-@transaction.TypeClass">@transaction.TypeName</span>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <i class="fas fa-clipboard-list fa-2x text-muted mb-2"></i>
+                            <p class="text-muted mb-0">No inventory plans this month</p>
+                        </div>
+                    }
+                    
+                    <p class="text-muted mt-3 mb-0">December (0)</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Warehouse Detail -->
+        <div class="col-lg-6">
+            <div class="modern-card">
+                <div class="modern-card-header">
+                    Warehouse Detail
+                </div>
+                <div class="modern-card-body text-center">
+                    <!-- Donut Chart Placeholder -->
+                    <div class="position-relative d-inline-block mb-4">
+                        <svg width="200" height="200" viewBox="0 0 200 200">
+                            <circle cx="100" cy="100" r="80" fill="none" stroke="#17a2b8" stroke-width="30" 
+                                    stroke-dasharray="377 503" transform="rotate(-90 100 100)"/>
+                            <circle cx="100" cy="100" r="80" fill="none" stroke="#ffc107" stroke-width="30" 
+                                    stroke-dasharray="126 503" stroke-dashoffset="-377" transform="rotate(-90 100 100)"/>
+                        </svg>
+                        <div class="position-absolute top-50 start-50 translate-middle text-center">
+                            <div class="stat-value" style="font-size: 2rem;">@Model.ProductCount</div>
+                            <div class="stat-label">Total Items</div>
+                        </div>
+                    </div>
+                    
+                    <div class="row text-start">
+                        <div class="col-6">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <div style="width: 12px; height: 12px; background: #17a2b8; border-radius: 50%;"></div>
+                                <span class="text-muted">Warehouse A</span>
+                            </div>
+                            <div class="fw-bold">@Model.WarehouseCount items</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <div style="width: 12px; height: 12px; background: #ffc107; border-radius: 50%;"></div>
+                                <span class="text-muted">Warehouse B</span>
+                            </div>
+                            <div class="fw-bold">@((Model.ProductCount - Model.WarehouseCount) > 0 ? (Model.ProductCount - Model.WarehouseCount) : 0) items</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Selling Products -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="modern-card">
+                <div class="modern-card-header d-flex justify-content-between align-items-center">
+                    <span>Top Selling Products</span>
+                    <a href="@Url.Action("Index", "Product")" class="stat-link">
+                        View all <i class="fas fa-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="modern-card-body">
+                    @if (Model.TopProducts.Any())
+                    {
+                        <div class="product-grid">
+                            @foreach (var product in Model.TopProducts.Take(4))
+                            {
+                                <div class="product-card">
+                                    <div class="product-image-container">
+                                        <img src="https://via.placeholder.com/280x220/17a2b8/ffffff?text=@product.ProductName" alt="@product.ProductName" />
+                                    </div>
+                                    <div class="product-info">
+                                        <div class="product-name">@product.ProductName</div>
+                                        <div class="product-stock">@product.TotalValue.ToString("C") sold</div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="empty-state">
+                            <i class="fas fa-box-open"></i>
+                            <h4>No Products Found</h4>
+                            <p>Start adding products to see them here</p>
+                            <a href="@Url.Action("Create", "Product")" class="btn btn-modern btn-modern-primary">
+                                <i class="fas fa-plus"></i> Add Product
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Add any dashboard-specific JavaScript here
+    </script>
+}

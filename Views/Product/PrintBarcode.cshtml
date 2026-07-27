@@ -1,0 +1,226 @@
+@model IMS.ViewModels.ProductViewModel
+
+@{
+    ViewData["Title"] = "Print Barcode - " + Model.Name;
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        
+        .barcode-sheet {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        
+        .product-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #dee2e6;
+        }
+        
+        .product-header h1 {
+            color: #343a40;
+            margin-bottom: 10px;
+        }
+        
+        .product-info {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 30px;
+        }
+        
+        .barcode-container {
+            text-align: center;
+            margin: 25px 0;
+            padding: 20px;
+            border: 1px dashed #6c757d;
+            border-radius: 8px;
+            background-color: #f8f9fa;
+        }
+        
+        .barcode-image {
+            max-width: 100%;
+            height: auto;
+            margin: 15px 0;
+        }
+        
+        .barcode-label {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 10px 0;
+            color: #495057;
+        }
+        
+        .print-controls {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #dee2e6;
+        }
+        
+        .btn-print {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 0 10px;
+        }
+        
+        .btn-print:hover {
+            background-color: #0056b3;
+        }
+        
+        .btn-back {
+            background-color: #6c757d;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 0 10px;
+            text-decoration: none;
+        }
+        
+        .btn-back:hover {
+            background-color: #545b62;
+            color: white;
+            text-decoration: none;
+        }
+        
+        @@media print {
+            body {
+                background-color: white;
+                padding: 0;
+                margin: 0;
+            }
+            
+            .barcode-sheet {
+                box-shadow: none;
+                padding: 20px;
+                max-width: 100%;
+            }
+            
+            .print-controls {
+                display: none;
+            }
+            
+            .no-print {
+                display: none;
+            }
+        }
+        
+        .qr-section {
+            margin-top: 40px;
+            padding-top: 30px;
+            border-top: 2px solid #dee2e6;
+        }
+    </style>
+</head>
+<body>
+    <div class="barcode-sheet">
+        <div class="product-header">
+            <h1>Product Barcode & QR Code</h1>
+            <h2>@Model.Name</h2>
+            <p class="text-muted">Product Code: @Model.ProductCode</p>
+        </div>
+        
+        <div class="product-info">
+            <div class="row">
+                <div class="col-md-6">
+                    <strong>Description:</strong> @Model.Description
+                </div>
+                <div class="col-md-6">
+                    <strong>Status:</strong> @(Model.IsActive ? "Active" : "Inactive")
+                </div>
+            </div>
+        </div>
+        
+        <!-- Barcode Section -->
+        <div class="barcode-container">
+            <div class="barcode-label">Product Barcode</div>
+            @if (!string.IsNullOrEmpty(Model.BarcodeImagePath))
+            {
+                <img src="@Model.BarcodeImagePath" alt="Barcode for @Model.ProductCode" class="barcode-image" />
+            }
+            else
+            {
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i> No barcode image available for this product.
+                </div>
+            }
+            <div class="barcode-code">@Model.ProductCode</div>
+        </div>
+        
+        <!-- QR Code Section -->
+        <div class="qr-section">
+            <div class="barcode-container">
+                <div class="barcode-label">Product QR Code</div>
+                @if (!string.IsNullOrEmpty(Model.QRCodeImagePath))
+                {
+                    <img src="@Model.QRCodeImagePath" alt="QR Code for @Model.Name" class="barcode-image" />
+                }
+                else
+                {
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> No QR code image available for this product.
+                    </div>
+                }
+                <div class="text-muted">Scan to view product details</div>
+            </div>
+        </div>
+        
+        <div class="print-controls">
+            <button class="btn-print" onclick="window.print()">
+                <i class="fas fa-print"></i> Print Barcodes
+            </button>
+            <a href="@Url.Action("Details", "Product", new { id = Model.ProductId })" class="btn-back">
+                <i class="fas fa-arrow-left"></i> Back to Product
+            </a>
+            <a href="@Url.Action("Index", "Product")" class="btn-back">
+                <i class="fas fa-list"></i> Product List
+            </a>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Auto-focus on print button for keyboard shortcut
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelector('.btn-print').focus();
+        });
+        
+        // Keyboard shortcut for printing (Ctrl+P)
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'p') {
+                e.preventDefault();
+                window.print();
+            }
+        });
+    </script>
+</body>
+</html>

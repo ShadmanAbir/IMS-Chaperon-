@@ -1,0 +1,290 @@
+@model IMS.Models.SaleTransaction
+
+@{
+    ViewData["Title"] = "Sale Receipt";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sale Receipt - @Model.SaleCode</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+        
+        .receipt-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        
+        .receipt-header {
+            text-align: center;
+            border-bottom: 2px solid #333;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .company-name {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .company-address {
+            font-size: 14px;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+        }
+        
+        .receipt-title {
+            font-size: 24px;
+            color: #3498db;
+            margin: 15px 0;
+        }
+        
+        .receipt-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .info-section {
+            flex: 1;
+            min-width: 250px;
+            margin-bottom: 15px;
+        }
+        
+        .info-label {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .info-value {
+            color: #34495e;
+        }
+        
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        
+        .items-table th {
+            background-color: #3498db;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            border: 1px solid #2980b9;
+        }
+        
+        .items-table td {
+            padding: 10px;
+            border: 1px solid #bdc3c7;
+        }
+        
+        .items-table tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        
+        .items-table tr:hover {
+            background-color: #e8f4f8;
+        }
+        
+        .summary-section {
+            margin-top: 30px;
+            border-top: 2px solid #333;
+            padding-top: 20px;
+        }
+        
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .total-row {
+            font-weight: bold;
+            font-size: 18px;
+            color: #2c3e50;
+            border-top: 1px solid #bdc3c7;
+            padding-top: 10px;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #bdc3c7;
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        
+        .print-button {
+            display: block;
+            width: 200px;
+            margin: 20px auto;
+            padding: 12px;
+            background-color: #3498db;
+            color: white;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .print-button:hover {
+            background-color: #2980b9;
+        }
+        
+        @@media print {
+            body {
+                background-color: white;
+                padding: 0;
+            }
+            
+            .receipt-container {
+                box-shadow: none;
+                border-radius: 0;
+                padding: 20px;
+            }
+            
+            .print-button {
+                display: none;
+            }
+        }
+        
+        @@media (max-width: 768px) {
+            .receipt-container {
+                padding: 15px;
+            }
+            
+            .receipt-info {
+                flex-direction: column;
+            }
+            
+            .info-section {
+                min-width: 100%;
+            }
+            
+            .items-table {
+                font-size: 14px;
+            }
+            
+            .items-table th,
+            .items-table td {
+                padding: 8px 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="receipt-container">
+        <div class="receipt-header">
+            <div class="company-name">IMS BUSINESS</div>
+            <div class="company-address">123 Business Street, City, Country</div>
+            <div class="receipt-title">SALE RECEIPT</div>
+        </div>
+        
+        <div class="receipt-info">
+            <div class="info-section">
+                <div class="info-label">Receipt No:</div>
+                <div class="info-value">@Model.SaleCode</div>
+                
+                <div class="info-label">Customer:</div>
+                <div class="info-value">@Model.Customer?.Name</div>
+                
+                <div class="info-label">Phone:</div>
+                <div class="info-value">@Model.Customer?.PhoneNumber</div>
+            </div>
+            
+            <div class="info-section">
+                <div class="info-label">Date:</div>
+                <div class="info-value">@Model.SaleDate.ToString("yyyy-MM-dd HH:mm")</div>
+                
+                <div class="info-label">Payment Method:</div>
+                <div class="info-value">@Model.PaymentMethod</div>
+                
+                <div class="info-label">Status:</div>
+                <div class="info-value">@Model.Status</div>
+            </div>
+        </div>
+        
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Warehouse</th>
+                    <th>Unit</th>
+                    <th>Quantity</th>
+                    <th>Unit Price</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.TransactionItems)
+                {
+                    <tr>
+                        <td>@item.Product?.Name</td>
+                        <td>@item.Warehouse?.Name</td>
+                        <td>@item.UnitConversion?.UnitName</td>
+                        <td>@item.Quantity</td>
+                        <td>@item.UnitPrice.ToString("C")</td>
+                        <td>@item.SubTotal.ToString("C")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        
+        <div class="summary-section">
+            <div class="summary-row">
+                <span>Sub Total:</span>
+                <span>@Model.TransactionItems.Sum(ti => ti.SubTotal).ToString("C")</span>
+            </div>
+            
+            <div class="summary-row">
+                <span>Paid Amount:</span>
+                <span>@Model.PaidAmount.ToString("C")</span>
+            </div>
+            
+            <div class="summary-row">
+                <span>Due Amount:</span>
+                <span>@Model.DueAmount.ToString("C")</span>
+            </div>
+            
+            <div class="summary-row total-row">
+                <span>Total Amount:</span>
+                <span>@Model.TotalAmount.ToString("C")</span>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>Thank you for your business!</p>
+            <p>This is a computer generated receipt</p>
+            <p>Printed on: @DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")</p>
+        </div>
+        
+        <button class="print-button" onclick="window.print()">Print Receipt</button>
+    </div>
+</body>
+</html>

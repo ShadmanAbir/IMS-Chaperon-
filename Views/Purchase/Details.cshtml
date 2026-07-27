@@ -1,0 +1,92 @@
+@model IMS.ViewModels.PurchaseViewModel
+
+@{
+    ViewData["Title"] = "Purchase Details";
+}
+
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <h2>Purchase Details</h2>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h4>Purchase: @Model.PurchaseCode</h4>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-3">Vendor</dt>
+                        <dd class="col-sm-9">@Model.VendorName</dd>
+                        
+                        <dt class="col-sm-3">Purchase Date</dt>
+                        <dd class="col-sm-9">@Model.PurchaseDate.ToString("yyyy-MM-dd")</dd>
+                        
+                        <dt class="col-sm-3">Description</dt>
+                        <dd class="col-sm-9">@Model.Description</dd>
+                        
+                        <dt class="col-sm-3">Total Amount</dt>
+                        <dd class="col-sm-9">@Model.TotalAmount.ToString("C")</dd>
+                        
+                        <dt class="col-sm-3">Paid Amount</dt>
+                        <dd class="col-sm-9">@Model.PaidAmount.ToString("C")</dd>
+                        
+                        <dt class="col-sm-3">Due Amount</dt>
+                        <dd class="col-sm-9">@Model.DueAmount.ToString("C")</dd>
+                        
+                        <dt class="col-sm-3">Status</dt>
+                        <dd class="col-sm-9">
+                            <span class="badge @(Model.Status == IMS.ViewModels.PurchaseStatus.Completed ? "bg-success" : 
+                                Model.Status == IMS.ViewModels.PurchaseStatus.Pending ? "bg-warning" : "bg-danger")">
+                                @Model.Status
+                            </span>
+                        </dd>
+                        
+                        <dt class="col-sm-3">Created Date</dt>
+                        <dd class="col-sm-9">@Model.CreatedDate.ToString("yyyy-MM-dd HH:mm")</dd>
+                    </dl>
+                </div>
+            </div>
+            
+            <h4 class="mt-4">Purchase Items</h4>
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Unit</th>
+                            <th>Quantity</th>
+                            <th>Unit Price</th>
+                            <th>Sub Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.PurchaseItems)
+                        {
+                            <tr>
+                                <td>@item.ProductName</td>
+                                <td>@item.UnitName</td>
+                                <td>@item.Quantity</td>
+                                <td>@item.UnitPrice.ToString("C")</td>
+                                <td>@item.SubTotal.ToString("C")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th colspan="4" class="text-end">Total:</th>
+                            <th>@Model.TotalAmount.ToString("C")</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            
+            <div class="mt-3">
+                @if (Model.Status == IMS.ViewModels.PurchaseStatus.Pending)
+                {
+                    <a asp-action="Edit" asp-route-id="@Model.PurchaseId" class="btn btn-warning">Edit</a>
+                }
+                <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+            </div>
+        </div>
+    </div>
+</div>

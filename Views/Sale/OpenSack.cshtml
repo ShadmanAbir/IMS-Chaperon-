@@ -1,0 +1,103 @@
+@{
+    ViewData["Title"] = "Open Sack for Sale";
+}
+
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <h2>Open Sack for KG Sale</h2>
+            
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+            }
+            
+            <div class="card">
+                <div class="card-header">
+                    <h5>Product Information</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-3">Product</dt>
+                        <dd class="col-sm-9">@ViewBag.Product.Name</dd>
+                        
+                        <dt class="col-sm-3">Warehouse</dt>
+                        <dd class="col-sm-9">@ViewBag.Warehouse.Name</dd>
+                        
+                        <dt class="col-sm-3">Available 25kg Sacks</dt>
+                        <dd class="col-sm-9">@ViewBag.Available25kgSacks</dd>
+                        
+                        <dt class="col-sm-3">Available 50kg Sacks</dt>
+                        <dd class="col-sm-9">@ViewBag.Available50kgSacks</dd>
+                    </dl>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5>Open Sack</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="OpenSack" method="post">
+                        <input type="hidden" name="productId" value="@ViewBag.Product.ProductId" />
+                        <input type="hidden" name="warehouseId" value="@ViewBag.Warehouse.WarehouseId" />
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Sack Type</label>
+                                    <select name="sackType" class="form-control" required>
+                                        <option value="">-- Select Sack Type --</option>
+                                        @if (ViewBag.Available25kgSacks > 0)
+                                        {
+                                            <option value="25">25kg Sack (@ViewBag.Available25kgSacks available)</option>
+                                        }
+                                        @if (ViewBag.Available50kgSacks > 0)
+                                        {
+                                            <option value="50">50kg Sack (@ViewBag.Available50kgSacks available)</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>KG to Open</label>
+                                    <input type="number" name="kgToOpen" class="form-control" step="0.01" min="0.1" required />
+                                    <small class="form-text text-muted">Enter the amount of KG you want to open from the selected sack</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group mt-3">
+                            <button type="submit" class="btn btn-primary">Open Sack</button>
+                            <a href="@Url.Action("Index", "Product")" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const sackTypeSelect = document.querySelector('select[name="sackType"]');
+            const kgToOpenInput = document.querySelector('input[name="kgToOpen"]');
+            
+            sackTypeSelect.addEventListener('change', function() {
+                const selectedValue = this.value;
+                if (selectedValue === "25") {
+                    kgToOpenInput.max = @ViewBag.Available25kgSacks * 25;
+                    kgToOpenInput.placeholder = "Max: " + (@ViewBag.Available25kgSacks * 25) + "kg";
+                } else if (selectedValue === "50") {
+                    kgToOpenInput.max = @ViewBag.Available50kgSacks * 50;
+                    kgToOpenInput.placeholder = "Max: " + (@ViewBag.Available50kgSacks * 50) + "kg";
+                } else {
+                    kgToOpenInput.max = "";
+                    kgToOpenInput.placeholder = "";
+                }
+            });
+        });
+    </script>
+}

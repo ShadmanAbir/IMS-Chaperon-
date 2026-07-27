@@ -1,0 +1,145 @@
+@model IMS.Services.DashboardViewModel
+
+@{
+    ViewData["Title"] = "Inventory Dashboard";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1>Inventory Dashboard</h1>
+            <p class="lead">Real-time inventory tracking across all warehouses</p>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Total Products</h5>
+                    <h2 id="totalProducts">@Model.ProductCount</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Total Inventory Value</h5>
+                    <h2 id="totalValue">@Model.InventorySummary.TotalInventoryValue.ToString("C")</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Low Stock Items</h5>
+                    <h2 id="lowStock">@Model.InventorySummary.LowStockCount</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Active Warehouses</h5>
+                    <h2 id="activeWarehouses">@Model.WarehouseCount</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Inventory Overview</h5>
+                    <div>
+                        <button class="btn btn-sm btn-outline-primary" onclick="refreshData()">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="exportData()">
+                            <i class="fas fa-download"></i> Export
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover" id="inventoryTable">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Product Name</th>
+                                    <th>Warehouse</th>
+                                    <th>Lot Number</th>
+                                    <th>KG</th>
+                                    <th>25kg Sacks</th>
+                                    <th>50kg Sacks</th>
+                                    <th>Tons</th>
+                                    <th>Loose Sacks</th>
+                                    <th>Value</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventoryTableBody">
+                                @if (Model.InventoryItems.Any())
+                                {
+                                    @foreach (var item in Model.InventoryItems)
+                                    {
+                                        <tr>
+                                            <td>@item.ProductName</td>
+                                            <td>@item.WarehouseName</td>
+                                            <td>@item.LotNumber</td>
+                                            <td>@item.QuantityInKg.ToString("N2")</td>
+                                            <td>@item.QuantityInSacks25.ToString("N0")</td>
+                                            <td>@item.QuantityInSacks50.ToString("N0")</td>
+                                            <td>@item.QuantityInTons.ToString("N2")</td>
+                                            <td>@item.LooseSacks</td>
+                                            <td>@item.Value.ToString("C")</td>
+                                            <td><span class="badge @(item.Status == "In Stock" ? "bg-success" : "bg-warning")">@item.Status</span></td>
+                                            <td>
+                                                <button class="btn btn-sm btn-outline-primary" onclick="viewDetails('@item.ProductName')">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline-info" onclick="createLooseSack('@item.ProductName')">
+                                                    <i class="fas fa-box-open"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="11" class="text-center">No inventory items found</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title">Inventory Movement (Last 30 Days)</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="inventoryMovementChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title">Warehouse Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="warehouseDistributionChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,190 @@
+@model IEnumerable<IMS.ViewModels.SaleViewModel>
+
+@{
+    ViewData["Title"] = "Sales";
+}
+
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">SALES</h2>
+            <nav class="modern-breadcrumb">
+                <span class="active">Sales</span>
+            </nav>
+        </div>
+        <div>
+            <a asp-action="Create" class="btn btn-modern btn-modern-primary">
+                <i class="fas fa-plus"></i> New Sale
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card primary">
+                <div class="stat-label">Total Sales</div>
+                <div class="stat-value">@Model.Count()</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card success">
+                <div class="stat-label">Total Revenue</div>
+                <div class="stat-value">$@Model.Sum(s => s.TotalAmount).ToString("N0")</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card warning">
+                <div class="stat-label">Pending</div>
+                <div class="stat-value">@Model.Count(s => s.Status == IMS.ViewModels.SaleStatus.Pending)</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card info">
+                <div class="stat-label">Completed</div>
+                <div class="stat-value">@Model.Count(s => s.Status == IMS.ViewModels.SaleStatus.Completed)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="search-filter-bar mb-4">
+        <i class="fas fa-search text-muted"></i>
+        <input type="text" class="search-input" placeholder="Search by customer, code..." id="searchInput" />
+        <select class="form-select" style="width: auto; border-radius: 8px;" id="statusFilter">
+            <option value="">All Status</option>
+            <option value="1">Pending</option>
+            <option value="2">Completed</option>
+            <option value="3">Cancelled</option>
+        </select>
+        <input type="date" class="form-control" style="width: auto; border-radius: 8px;" id="dateFilter" />
+    </div>
+
+    <!-- Sales Table -->
+    <div class="modern-card">
+        <div class="modern-card-body p-0">
+            @if (Model.Any())
+            {
+                <div class="modern-table">
+                    <table class="table mb-0">
+                        <thead>
+                            <tr>
+                                <th>SALE CODE</th>
+                                <th>CUSTOMER</th>
+                                <th>DATE</th>
+                                <th>ITEMS</th>
+                                <th>TOTAL AMOUNT</th>
+                                <th>PAID</th>
+                                <th>DUE</th>
+                                <th>STATUS</th>
+                                <th>ACTIONS</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var sale in Model.OrderByDescending(s => s.CreatedDate))
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="badge badge-modern" style="background: #e9ecef; color: #495057;">@sale.SaleCode</span>
+                                    </td>
+                                    <td>
+                                        <strong>@sale.CustomerName</strong>
+                                    </td>
+                                    <td>@sale.SaleDate.ToString("MMM dd, yyyy")</td>
+                                    <td>@sale.SaleItems.Count items</td>
+                                    <td><strong>$@sale.TotalAmount.ToString("N2")</strong></td>
+                                    <td class="text-success">$@sale.PaidAmount.ToString("N2")</td>
+                                    <td class="text-danger">$@sale.DueAmount.ToString("N2")</td>
+                                    <td>
+                                        @if (sale.Status == IMS.ViewModels.SaleStatus.Completed)
+                                        {
+                                            <span class="badge badge-modern badge-completed">Completed</span>
+                                        }
+                                        else if (sale.Status == IMS.ViewModels.SaleStatus.Pending)
+                                        {
+                                            <span class="badge badge-modern badge-processing">Pending</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-modern" style="background: #f8d7da; color: #721c24;">Cancelled</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <a asp-action="Details" asp-route-id="@sale.SaleId" class="btn btn-modern btn-modern-outline" title="View">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <a asp-action="PrintReceipt" asp-route-id="@sale.SaleId" class="btn btn-modern btn-modern-outline" title="Print">
+                                                <i class="fas fa-print"></i>
+                                            </a>
+                                            <a asp-action="Edit" asp-route-id="@sale.SaleId" class="btn btn-modern btn-modern-outline" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <i class="fas fa-shopping-cart"></i>
+                    <h4>No Sales Found</h4>
+                    <p>Start by creating your first sale</p>
+                    <a asp-action="Create" class="btn btn-modern btn-modern-primary">
+                        <i class="fas fa-plus"></i> Create New Sale
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show position-fixed" style="top: 80px; right: 20px; z-index: 9999; min-width: 300px;">
+        <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        setTimeout(function() {
+            $('.alert').fadeOut('slow');
+        }, 5000);
+
+        // Search and filter functionality
+        $('#searchInput').on('input', filterTable);
+        $('#statusFilter').on('change', filterTable);
+        $('#dateFilter').on('change', filterTable);
+
+        function filterTable() {
+            const searchTerm = $('#searchInput').val().toLowerCase();
+            const statusFilter = $('#statusFilter').val();
+            const dateFilter = $('#dateFilter').val();
+
+            $('tbody tr').each(function() {
+                const row = $(this);
+                const text = row.text().toLowerCase();
+                const matchesSearch = text.includes(searchTerm);
+                
+                let matchesStatus = true;
+                if (statusFilter) {
+                    const statusBadge = row.find('.badge').text().toLowerCase();
+                    matchesStatus = statusBadge.includes(statusFilter === '1' ? 'pending' : statusFilter === '2' ? 'completed' : 'cancelled');
+                }
+
+                if (matchesSearch && matchesStatus) {
+                    row.show();
+                } else {
+                    row.hide();
+                }
+            });
+        }
+    </script>
+}

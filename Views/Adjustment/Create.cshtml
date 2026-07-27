@@ -1,0 +1,283 @@
+@model IMS.ViewModels.AdjustmentViewModel
+
+@{
+    ViewData["Title"] = "New Inventory Adjustment";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>New Inventory Adjustment</h2>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to List
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Adjustment Details</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create" method="post" id="adjustmentForm">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label asp-for="WarehouseId" class="form-label">Warehouse</label>
+                                    <select asp-for="WarehouseId" class="form-select" asp-items="@(new SelectList(Model.Warehouses, "WarehouseId", "Name"))" id="warehouseSelect">
+                                        <option value="">-- Select Warehouse --</option>
+                                    </select>
+                                    <span asp-validation-for="WarehouseId" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label asp-for="InventoryId" class="form-label">Inventory Item</label>
+                                    <select asp-for="InventoryId" class="form-select" id="inventorySelect" disabled>
+                                        <option value="">-- Select Warehouse First --</option>
+                                    </select>
+                                    <span asp-validation-for="InventoryId" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label asp-for="Type" class="form-label">Adjustment Type</label>
+                                    <select asp-for="Type" class="form-select" asp-items="Model.AdjustmentTypes" id="typeSelect">
+                                        <option value="">-- Select Type --</option>
+                                    </select>
+                                    <span asp-validation-for="Type" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label asp-for="Reason" class="form-label">Reason</label>
+                                    <select asp-for="Reason" class="form-select" asp-items="Model.AdjustmentReasons">
+                                        <option value="">-- Select Reason --</option>
+                                    </select>
+                                    <span asp-validation-for="Reason" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label asp-for="Description" class="form-label">Description</label>
+                            <textarea asp-for="Description" class="form-control" rows="3" placeholder="Enter adjustment description..."></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <div class="card mt-4" id="transferSection" style="display: none;">
+                            <div class="card-header">
+                                <h6>Transfer Details</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="form-group">
+                                    <label class="form-label">Target Warehouse</label>
+                                    <select asp-for="TargetWarehouseId" class="form-select" asp-items="@(new SelectList(Model.Warehouses.Where(w => w.WarehouseId != Model.WarehouseId), "WarehouseId", "Name"))">
+                                        <option value="">-- Select Target Warehouse --</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card mt-4">
+                            <div class="card-header">
+                                <h6>Quantity Adjustments</h6>
+                                <small class="text-muted">Enter negative values to reduce stock, positive values to add stock</small>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                            <label class="form-label">KG Adjustment</label>
+                                            <input asp-for="AdjustedQuantityInKg" class="form-control" type="number" step="0.01" value="0">
+                                            <small class="text-muted">Current: <span id="currentKg">0</span> KG</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                            <label class="form-label">25kg Sack Adjustment</label>
+                                            <input asp-for="AdjustedQuantityInSacks25" class="form-control" type="number" step="0.01" value="0">
+                                            <small class="text-muted">Current: <span id="currentSacks25">0</span> sacks</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                            <label class="form-label">50kg Sack Adjustment</label>
+                                            <input asp-for="AdjustedQuantityInSacks50" class="form-control" type="number" step="0.01" value="0">
+                                            <small class="text-muted">Current: <span id="currentSacks50">0</span> sacks</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                            <label class="form-label">Ton Adjustment</label>
+                                            <input asp-for="AdjustedQuantityInTons" class="form-control" type="number" step="0.01" value="0">
+                                            <small class="text-muted">Current: <span id="currentTons">0</span> tons</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                            <label class="form-label">Loose Sack Adjustment</label>
+                                            <input asp-for="AdjustedLooseSacks" class="form-control" type="number" value="0">
+                                            <small class="text-muted">Current: <span id="currentLooseSacks">0</span> sacks</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Process Adjustment
+                            </button>
+                            <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Inventory Details</h5>
+                </div>
+                <div class="card-body">
+                    <div id="inventoryDetails" class="text-center py-5">
+                        <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">Select an inventory item to view details</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        $(document).ready(function() {
+            // Warehouse selection change
+            $('#warehouseSelect').change(function() {
+                const warehouseId = $(this).val();
+                if (warehouseId) {
+                    loadInventoryItems(warehouseId);
+                    $('#inventorySelect').prop('disabled', false);
+                } else {
+                    $('#inventorySelect').html('<option value="">-- Select Warehouse First --</option>');
+                    $('#inventorySelect').prop('disabled', true);
+                    clearInventoryDetails();
+                }
+            });
+
+            // Inventory selection change
+            $('#inventorySelect').change(function() {
+                const inventoryId = $(this).val();
+                if (inventoryId) {
+                    loadInventoryDetails(inventoryId);
+                } else {
+                    clearInventoryDetails();
+                }
+            });
+
+            // Adjustment type change
+            $('#typeSelect').change(function() {
+                const type = $(this).val();
+                if (type === 'Transfer') {
+                    $('#transferSection').show();
+                } else {
+                    $('#transferSection').hide();
+                    $('#TargetWarehouseId').val('');
+                }
+            });
+
+            // Form submission
+            $('#adjustmentForm').submit(function(e) {
+                const form = this;
+                const formData = {
+                    WarehouseId: $('#warehouseSelect').val(),
+                    InventoryId: $('#inventorySelect').val(),
+                    Type: $('#typeSelect').val(),
+                    Reason: $('#Reason').val(),
+                    Description: $('#Description').val(),
+                    AdjustedQuantityInKg: parseFloat($('#AdjustedQuantityInKg').val()) || 0,
+                    AdjustedQuantityInSacks25: parseFloat($('#AdjustedQuantityInSacks25').val()) || 0,
+                    AdjustedQuantityInSacks50: parseFloat($('#AdjustedQuantityInSacks50').val()) || 0,
+                    AdjustedQuantityInTons: parseFloat($('#AdjustedQuantityInTons').val()) || 0,
+                    AdjustedLooseSacks: parseInt($('#AdjustedLooseSacks').val()) || 0,
+                    TargetWarehouseId: $('#TargetWarehouseId').val()
+                };
+
+                // Basic validation
+                if (!formData.WarehouseId || !formData.InventoryId || !formData.Type || !formData.Reason) {
+                    e.preventDefault();
+                    alert('Please fill in all required fields.');
+                    return false;
+                }
+            });
+        });
+
+        function loadInventoryItems(warehouseId) {
+            $.get(`/Adjustment/GetInventoryItems?warehouseId=${warehouseId}`)
+                .done(function(data) {
+                    const select = $('#inventorySelect');
+                    select.html('<option value="">-- Select Inventory Item --</option>');
+                    data.forEach(function(item) {
+                        select.append(`<option value="${item.id}">${item.productName} - Lot: ${item.lotNumber || 'N/A'} (KG: ${item.quantityInKg}, 25kg: ${item.quantityInSacks25}, 50kg: ${item.quantityInSacks50})</option>`);
+                    });
+                })
+                .fail(function() {
+                    alert('Error loading inventory items');
+                });
+        }
+
+        function loadInventoryDetails(inventoryId) {
+            $.get(`/Adjustment/GetInventoryDetails?inventoryId=${inventoryId}`)
+                .done(function(data) {
+                    if (data.success) {
+                        const inv = data.inventory;
+                        $('#inventoryDetails').html(`
+                            <h6>${inv.productName}</h6>
+                            <p><strong>Warehouse:</strong> ${inv.warehouseName}</p>
+                            <p><strong>Lot Number:</strong> ${inv.lotNumber || 'N/A'}</p>
+                            <hr>
+                            <p><strong>Current Stock:</strong></p>
+                            <p>KG: <span id="currentKg">${inv.quantityInKg}</span></p>
+                            <p>25kg Sacks: <span id="currentSacks25">${inv.quantityInSacks25}</span></p>
+                            <p>50kg Sacks: <span id="currentSacks50">${inv.quantityInSacks50}</span></p>
+                            <p>Tons: <span id="currentTons">${inv.quantityInTons}</span></p>
+                            <p>Loose Sacks: <span id="currentLooseSacks">${inv.looseSacks}</span></p>
+                        `);
+                    } else {
+                        alert(data.message);
+                    }
+                })
+                .fail(function() {
+                    alert('Error loading inventory details');
+                });
+        }
+
+        function clearInventoryDetails() {
+            $('#inventoryDetails').html(`
+                <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                <p class="text-muted">Select an inventory item to view details</p>
+            `);
+            $('#currentKg').text('0');
+            $('#currentSacks25').text('0');
+            $('#currentSacks50').text('0');
+            $('#currentTons').text('0');
+            $('#currentLooseSacks').text('0');
+        }
+    </script>
+}
