@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace IMS.Models
 {
+    // Parent product; all stock/pricing lives on its variants
     public class Product : BaseEntity
     {
         [Key]
@@ -17,21 +18,14 @@ namespace IMS.Models
         [StringLength(50)]
         public string ProductCode { get; set; } = string.Empty; // Unique product identifier
 
-        public decimal PurchasePrice { get; set; }
-        public decimal MarketPrice { get; set; }
-        public decimal SafetyStock { get; set; }
+        [StringLength(100)]
+        public string? Brand { get; set; }
 
-        // Barcode/QR code for the product
-        public string? Barcode { get; set; }
+        [StringLength(100)]
+        public string? Category { get; set; }
 
         // Product image
         public string? ImagePath { get; set; }
-
-        // Generated barcode image path
-        public string? BarcodeImagePath { get; set; }
-
-        // Generated QR code image path
-        public string? QRCodeImagePath { get; set; }
 
         public bool IsActive { get; set; } = true;
 
@@ -39,8 +33,7 @@ namespace IMS.Models
         public int VendorId { get; set; }
         public virtual Vendor Vendor { get; set; } = null!;
 
-        public virtual ICollection<PurchaseTransaction> Purchases { get; set; } = new List<PurchaseTransaction>();
-        public virtual ICollection<SaleTransaction> Sales { get; set; } = new List<SaleTransaction>();
-        public virtual ICollection<ProductUnit> ProductUnits { get; set; } = new List<ProductUnit>();
+        public virtual ICollection<ProductVariant> Variants { get; set; } = new List<ProductVariant>();
+        public virtual ICollection<PackConversion> PackConversions { get; set; } = new List<PackConversion>();
     }
 }

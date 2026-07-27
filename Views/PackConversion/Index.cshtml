@@ -1,0 +1,112 @@
+@model List<IMS.ViewModels.PackConversionViewModel>
+@{
+    ViewData["Title"] = "Pack Conversion";
+    var history = ViewBag.History as List<IMS.ViewModels.RepackHistoryViewModel> ?? new();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-exchange-alt me-2"></i>Pack Conversion</h2>
+    <div class="d-flex gap-2">
+        <a asp-action="Repack" class="btn btn-success"><i class="fas fa-random me-1"></i>Execute Repack</a>
+        <a asp-action="Create" class="btn btn-primary"><i class="fas fa-plus me-1"></i>New Rule</a>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card mb-4">
+    <div class="card-header"><strong>Conversion Rules</strong></div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Rule</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="4" class="text-center text-muted py-4">No conversion rules defined. A rule like "2 x 5ml = 1 x 10ml" lets you repack stock in both directions.</td></tr>
+                }
+                @foreach (var rule in Model)
+                {
+                    <tr>
+                        <td>@rule.ProductName</td>
+                        <td><code>@rule.RuleText</code></td>
+                        <td>
+                            @if (rule.IsActive)
+                            {
+                                <span class="badge bg-success">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Inactive</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <a asp-action="Repack" asp-route-ruleId="@rule.PackConversionId" class="btn btn-sm btn-outline-success" title="Repack">
+                                <i class="fas fa-random"></i>
+                            </a>
+                            <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Delete this conversion rule?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@rule.PackConversionId" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><strong>Repack History</strong></div>
+    <div class="card-body p-0">
+        <table class="table table-sm table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Product</th>
+                    <th>Converted</th>
+                    <th>Warehouse</th>
+                    <th>Batch</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!history.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">No repacks executed yet.</td></tr>
+                }
+                @foreach (var op in history)
+                {
+                    <tr>
+                        <td>@op.OperationDate.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@op.ProductName</td>
+                        <td>@op.FromQuantity x @op.FromVariantName <i class="fas fa-arrow-right mx-1"></i> @op.ToQuantity x @op.ToVariantName</td>
+                        <td>@op.WarehouseName</td>
+                        <td>@op.BatchNumber</td>
+                        <td>@op.Notes</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,25 +1,21 @@
 using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 
 namespace IMS.Models
 {
     public enum AdjustmentType
     {
         Damaged,
-        Transfer,
-        Correction,
-        LooseSackCreation
+        Expired,
+        StockCorrection
     }
 
     public enum AdjustmentReason
     {
-        DamagedSack,
+        DamagedItem,
         QualityIssue,
         Expired,
         CountingError,
         DataEntryError,
-        TransferBetweenWarehouses,
-        LooseSackCreation,
         Other
     }
 
@@ -29,8 +25,16 @@ namespace IMS.Models
         public int Id { get; set; }
 
         [Required]
-        public int InventoryId { get; set; }
-        public Inventory? Inventory { get; set; }
+        public int ProductVariantId { get; set; }
+        public ProductVariant? ProductVariant { get; set; }
+
+        [Required]
+        public int BatchId { get; set; }
+        public Batch? Batch { get; set; }
+
+        [Required]
+        public int WarehouseId { get; set; }
+        public Warehouse? Warehouse { get; set; }
 
         [Required]
         public AdjustmentType Type { get; set; }
@@ -41,36 +45,16 @@ namespace IMS.Models
         [StringLength(500)]
         public string? Description { get; set; }
 
-        // Original quantities before adjustment
-        public decimal OriginalQuantityInKg { get; set; }
-        public decimal OriginalQuantityInSacks25 { get; set; }
-        public decimal OriginalQuantityInSacks50 { get; set; }
-        public decimal OriginalQuantityInTons { get; set; }
-        public int OriginalLooseSacks { get; set; }
+        // Quantity before adjustment (pieces)
+        public int OriginalQuantity { get; set; }
 
-        // Adjusted quantities (negative for reduction, positive for addition)
-        public decimal AdjustedQuantityInKg { get; set; }
-        public decimal AdjustedQuantityInSacks25 { get; set; }
-        public decimal AdjustedQuantityInSacks50 { get; set; }
-        public decimal AdjustedQuantityInTons { get; set; }
-        public int AdjustedLooseSacks { get; set; }
-
-        // Target warehouse for transfers (optional)
-        public int? TargetWarehouseId { get; set; }
-        public Warehouse? TargetWarehouse { get; set; }
-
-        // New loose sack creation (if applicable)
-        public int? NewLooseSackId { get; set; }
-        public LooseSack? NewLooseSack { get; set; }
+        // Change applied (negative for reduction, positive for addition)
+        public int QuantityChange { get; set; }
 
         [Required]
         [StringLength(100)]
         public string AdjustedBy { get; set; } = string.Empty;
 
         public DateTime AdjustmentDate { get; set; } = DateTime.Now;
-
-        // Reference to related transaction (optional)
-        public int? RelatedTransactionId { get; set; }
-        public string? RelatedTransactionType { get; set; } // "Purchase", "Sale", etc.
     }
 }

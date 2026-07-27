@@ -1,183 +1,83 @@
 @model IEnumerable<IMS.ViewModels.ProductViewModel>
-
 @{
     ViewData["Title"] = "Products";
 }
 
-<div class="container-fluid">
-    <!-- Page Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2 class="mb-1">PRODUCTS</h2>
-            <nav class="modern-breadcrumb">
-                <a href="@Url.Action("Index", "Product")">Product</a>
-            </nav>
-        </div>
-        <div>
-            <a asp-action="Create" class="btn btn-modern btn-modern-primary">
-                <i class="fas fa-plus"></i> Create New Product
-            </a>
-        </div>
-    </div>
-
-    <!-- Search and Filter Bar -->
-    <div class="search-filter-bar">
-        <i class="fas fa-search text-muted"></i>
-        <input type="text" class="search-input" placeholder="Search" id="searchInput" />
-        <button class="btn btn-modern btn-modern-outline">
-            <i class="fas fa-filter"></i> Filter
-        </button>
-        <div class="ms-auto d-flex gap-2 align-items-center">
-            <span class="text-muted">Grouped by:</span>
-            <select class="form-select" style="width: auto; border-radius: 8px;">
-                <option>Warehouse</option>
-                <option>Category</option>
-                <option>Status</option>
-            </select>
-            <button class="btn btn-modern btn-modern-outline" id="gridViewBtn">
-                <i class="fas fa-th"></i>
-            </button>
-            <button class="btn btn-modern btn-modern-outline" id="listViewBtn">
-                <i class="fas fa-list"></i>
-            </button>
-        </div>
-    </div>
-
-    @if (Model.Any())
-    {
-        <!-- Warehouse A Section -->
-        <div class="warehouse-section">
-            <div class="warehouse-header">
-                <div class="warehouse-title">
-                    <div class="warehouse-icon">
-                        <i class="fas fa-warehouse"></i>
-                    </div>
-                    <div>
-                        <div>Warehouse A</div>
-                        <small class="text-muted">@Model.Count() products</small>
-                    </div>
-                </div>
-                <button class="btn btn-sm" style="background: transparent; border: none;">
-                    <i class="fas fa-chevron-down"></i>
-                </button>
-            </div>
-
-            <!-- Product Grid -->
-            <div class="product-grid" id="productGrid">
-                @foreach (var item in Model)
-                {
-                    <div class="product-card">
-                        @if (item.IsActive == false)
-                        {
-                            <div class="product-badge badge-low-stock">Inactive</div>
-                        }
-                        <div class="product-image-container">
-                            @if (!string.IsNullOrEmpty(item.ImagePath))
-                            {
-                                <img src="@item.ImagePath" alt="@item.Name" />
-                            }
-                            else
-                            {
-                                <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #17a2b8; color: white; font-size: 3rem; font-weight: bold;">
-                                    @item.Name.Substring(0, Math.Min(2, item.Name.Length))
-                                </div>
-                            }
-                        </div>
-                        <div class="product-info">
-                            <div class="product-code">Code: @item.ProductCode</div>
-                            <div class="product-name">@item.Name</div>
-                            <div class="product-stock">On hand: 200 items</div>
-                            <div class="product-actions">
-                                <a asp-action="Details" asp-route-id="@item.ProductId" 
-                                   class="btn btn-sm btn-modern btn-modern-outline flex-fill">
-                                    <i class="fas fa-eye"></i>
-                                </a>
-                                <a asp-action="Edit" asp-route-id="@item.ProductId" 
-                                   class="btn btn-sm btn-modern btn-modern-outline flex-fill">
-                                    <i class="fas fa-edit"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                }
-            </div>
-        </div>
-    }
-    else
-    {
-        <div class="modern-card">
-            <div class="modern-card-body">
-                <div class="empty-state">
-                    <i class="fas fa-box-open"></i>
-                    <h4>No Products Found</h4>
-                    <p>Get started by creating your first product.</p>
-                    <a asp-action="Create" class="btn btn-modern btn-modern-primary">
-                        <i class="fas fa-plus"></i> Create New Product
-                    </a>
-                </div>
-            </div>
-        </div>
-    }
-
-    <!-- Pagination -->
-    @if (Model.Any())
-    {
-        <div class="d-flex justify-content-center mt-4">
-            <nav>
-                <ul class="pagination">
-                    <li class="page-item"><a class="page-link" href="#"><i class="fas fa-chevron-left"></i></a></li>
-                    <li class="page-item active"><a class="page-link" href="#">1</a></li>
-                    <li class="page-item"><a class="page-link" href="#">2</a></li>
-                    <li class="page-item"><a class="page-link" href="#">3</a></li>
-                    <li class="page-item"><a class="page-link" href="#">4</a></li>
-                    <li class="page-item disabled"><a class="page-link" href="#">...</a></li>
-                    <li class="page-item"><a class="page-link" href="#">10</a></li>
-                    <li class="page-item"><a class="page-link" href="#">11</a></li>
-                    <li class="page-item"><a class="page-link" href="#"><i class="fas fa-chevron-right"></i></a></li>
-                </ul>
-            </nav>
-        </div>
-    }
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-box me-2"></i>Products</h2>
+    <a asp-action="Create" class="btn btn-primary"><i class="fas fa-plus me-1"></i>New Product</a>
 </div>
 
 @if (TempData["SuccessMessage"] != null)
 {
-    <div class="alert alert-success alert-dismissible fade show position-fixed" style="top: 80px; right: 20px; z-index: 9999; min-width: 300px;">
-        <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["SuccessMessage"]
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
 }
-
 @if (TempData["ErrorMessage"] != null)
 {
-    <div class="alert alert-danger alert-dismissible fade show position-fixed" style="top: 80px; right: 20px; z-index: 9999; min-width: 300px;">
-        <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["ErrorMessage"]
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
 }
 
-@section Scripts {
-    <script>
-        // Auto-hide alerts after 5 seconds
-        setTimeout(function() {
-            $('.alert').fadeOut('slow');
-        }, 5000);
-
-        // Search functionality
-        document.getElementById('searchInput').addEventListener('input', function(e) {
-            const searchTerm = e.target.value.toLowerCase();
-            const productCards = document.querySelectorAll('.product-card');
-            
-            productCards.forEach(card => {
-                const productName = card.querySelector('.product-name').textContent.toLowerCase();
-                const productCode = card.querySelector('.product-code').textContent.toLowerCase();
-                
-                if (productName.includes(searchTerm) || productCode.includes(searchTerm)) {
-                    card.style.display = '';
-                } else {
-                    card.style.display = 'none';
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Name</th>
+                    <th>Brand</th>
+                    <th>Category</th>
+                    <th>Vendor</th>
+                    <th class="text-center">Variants</th>
+                    <th class="text-center">Total Stock</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-4">No products yet. Create one, then add its variants.</td></tr>
                 }
-            });
-        });
-    </script>
-}
+                @foreach (var product in Model)
+                {
+                    <tr>
+                        <td><code>@product.ProductCode</code></td>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@product.ProductId" class="fw-semibold text-decoration-none">@product.Name</a>
+                        </td>
+                        <td>@product.Brand</td>
+                        <td>@product.Category</td>
+                        <td>@product.VendorName</td>
+                        <td class="text-center">@product.Variants.Count</td>
+                        <td class="text-center">@product.Variants.Sum(v => v.TotalStock)</td>
+                        <td>
+                            @if (product.IsActive)
+                            {
+                                <span class="badge bg-success">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Inactive</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <a asp-action="Details" asp-route-id="@product.ProductId" class="btn btn-sm btn-outline-info" title="Details"><i class="fas fa-eye"></i></a>
+                            <a asp-action="Edit" asp-route-id="@product.ProductId" class="btn btn-sm btn-outline-primary" title="Edit"><i class="fas fa-edit"></i></a>
+                            <form asp-action="Delete" asp-route-id="@product.ProductId" method="post" class="d-inline"
+                                  onsubmit="return confirm('Delete product @product.Name?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

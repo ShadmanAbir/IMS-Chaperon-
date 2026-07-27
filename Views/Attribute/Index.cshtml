@@ -1,0 +1,89 @@
+@model List<IMS.ViewModels.AttributeViewModel>
+@{
+    ViewData["Title"] = "Product Attributes";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-tags me-2"></i>Product Attributes</h2>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header"><strong>New Attribute</strong></div>
+            <div class="card-body">
+                <form asp-action="Create" method="post" class="d-flex gap-2">
+                    @Html.AntiForgeryToken()
+                    <input type="text" name="name" class="form-control" placeholder="e.g. Size, Shade, Type" required />
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i></button>
+                </form>
+                <small class="text-muted">Attributes define the properties a variant can have (e.g. Size: 5ml / 10ml).</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        @if (!Model.Any())
+        {
+            <div class="alert alert-info">No attributes defined yet. Create one on the left (e.g. "Size"), then add its values.</div>
+        }
+        @foreach (var attr in Model)
+        {
+            <div class="card mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <strong>@attr.Name</strong>
+                    <div class="d-flex gap-2">
+                        <form asp-action="Delete" method="post" onsubmit="return confirm('Delete attribute @attr.Name and all its values?');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@attr.ProductAttributeId" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+                        </form>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        @if (!attr.Values.Any())
+                        {
+                            <span class="text-muted">No values yet.</span>
+                        }
+                        @foreach (var value in attr.Values)
+                        {
+                            <span class="badge bg-light text-dark border d-inline-flex align-items-center" style="font-size: 0.95rem;">
+                                @value.Value
+                                <form asp-action="DeleteValue" method="post" class="ms-2 d-inline"
+                                      onsubmit="return confirm('Delete value @value.Value?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@value.ProductAttributeValueId" />
+                                    <button type="submit" class="btn btn-sm p-0 border-0 text-danger" title="Delete value">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </form>
+                            </span>
+                        }
+                    </div>
+                    <form asp-action="AddValue" method="post" class="d-flex gap-2" style="max-width: 350px;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="attributeId" value="@attr.ProductAttributeId" />
+                        <input type="text" name="value" class="form-control form-control-sm" placeholder="Add value (e.g. 5ml)" required />
+                        <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus"></i></button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>

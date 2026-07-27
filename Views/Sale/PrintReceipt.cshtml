@@ -75,9 +75,9 @@
 <body>
     <div class="receipt-container">
         <div class="receipt-header">
-            <h2>RICE VENDOR</h2>
+            <h2>CHAPERON COSMETICS</h2>
             <h4>INVENTORY MANAGEMENT SYSTEM</h4>
-            <p>123 Rice Street, Grain City<br>Phone: (555) 123-4567 | Email: info@ricevendor.com</p>
+            <p>123 Beauty Avenue, Glam City<br>Phone: (555) 123-4567 | Email: info@chaperon.com</p>
         </div>
 
         <div class="receipt-info">
@@ -102,7 +102,7 @@
             <thead>
                 <tr>
                     <th>Item</th>
-                    <th>Unit</th>
+                    <th>Batch</th>
                     <th>Quantity</th>
                     <th>Unit Price</th>
                     <th class="text-right">Amount</th>
@@ -112,8 +112,8 @@
                 @foreach (var item in Model.SaleItems)
                 {
                     <tr>
-                        <td>@item.ProductName</td>
-                        <td>@item.UnitName</td>
+                        <td>@item.VariantName</td>
+                        <td>@item.BatchNumber</td>
                         <td>@item.Quantity</td>
                         <td class="text-right">@item.UnitPrice.ToString("C")</td>
                         <td class="text-right">@item.SubTotal.ToString("C")</td>

@@ -27,12 +27,10 @@ builder.Services.AddControllersWithViews();
 // Register custom services
 builder.Services.AddScoped<GenericService>();
 builder.Services.AddScoped<ProductService>();
-builder.Services.AddScoped<ProductStockService>();
 builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<TransactionService>();
-builder.Services.AddScoped<UnitConversionService>();
+builder.Services.AddScoped<PackConversionService>();
 builder.Services.AddScoped<UtilityService>();
-builder.Services.AddScoped<UnitManagementService>();
 builder.Services.AddScoped<DashboardService>();
 
 // Register AutoMapper
@@ -105,26 +103,19 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-// Seed data
-using (var scope = app.Services.CreateScope())
+// Database seeder endpoint for demo data
+app.MapGet("/seed", async (ApplicationDbContext dbContext) =>
 {
-    var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await IMS.SeedData.UnitConversionSeed.SeedUnitConversionsAsync(context);
-    
-    // Add database seeder endpoint for testing
-    app.MapGet("/seed", async (ApplicationDbContext dbContext) =>
+    try
     {
-        try
-        {
-            var seeder = new DatabaseSeeder(dbContext);
-            await seeder.SeedAsync();
-            return Results.Ok("Database seeded successfully!");
-        }
-        catch (Exception ex)
-        {
-            return Results.Problem($"Seeding failed: {ex.Message}");
-        }
-    });
-}
+        var seeder = new DatabaseSeeder(dbContext);
+        await seeder.SeedAsync();
+        return Results.Ok("Database seeded successfully!");
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem($"Seeding failed: {ex.Message}");
+    }
+});
 
 app.Run();

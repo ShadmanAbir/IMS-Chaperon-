@@ -95,20 +95,12 @@ namespace IMS.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "UnitConversions",
+                name: "ProductAttributes",
                 columns: table => new
                 {
-                    UnitConversionId = table.Column<int>(type: "int", nullable: false)
+                    ProductAttributeId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    UnitName = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    UnitSymbol = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
-                    ConversionToKg = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    CanBuy = table.Column<bool>(type: "bit", nullable: false),
-                    CanSell = table.Column<bool>(type: "bit", nullable: false),
-                    CanStore = table.Column<bool>(type: "bit", nullable: false),
-                    CanProduce = table.Column<bool>(type: "bit", nullable: false),
-                    UnitType = table.Column<int>(type: "int", nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    Name = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     IsActive = table.Column<bool>(type: "bit", nullable: false),
                     IsDeleted = table.Column<bool>(type: "bit", nullable: false),
                     CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
@@ -116,7 +108,7 @@ namespace IMS.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_UnitConversions", x => x.UnitConversionId);
+                    table.PrimaryKey("PK_ProductAttributes", x => x.ProductAttributeId);
                 });
 
             migrationBuilder.CreateTable(
@@ -272,6 +264,40 @@ namespace IMS.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "SaleTransactions",
+                columns: table => new
+                {
+                    SaleId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    SaleCode = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    CustomerId = table.Column<int>(type: "int", nullable: false),
+                    SaleDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    Description = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    TotalAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    OtherCosts = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    Discount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    PaidAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    Status = table.Column<int>(type: "int", nullable: false),
+                    PaymentMethod = table.Column<int>(type: "int", nullable: false),
+                    PaymentReference = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    ReceiptPrinted = table.Column<bool>(type: "bit", nullable: false),
+                    ReceiptPrintedDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    IsDeleted = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_SaleTransactions", x => x.SaleId);
+                    table.ForeignKey(
+                        name: "FK_SaleTransactions_Customers_CustomerId",
+                        column: x => x.CustomerId,
+                        principalTable: "Customers",
+                        principalColumn: "CustomerId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "JournalEntryItems",
                 columns: table => new
                 {
@@ -299,6 +325,30 @@ namespace IMS.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "ProductAttributeValues",
+                columns: table => new
+                {
+                    ProductAttributeValueId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    ProductAttributeId = table.Column<int>(type: "int", nullable: false),
+                    Value = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    IsActive = table.Column<bool>(type: "bit", nullable: false),
+                    IsDeleted = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ProductAttributeValues", x => x.ProductAttributeValueId);
+                    table.ForeignKey(
+                        name: "FK_ProductAttributeValues_ProductAttributes_ProductAttributeId",
+                        column: x => x.ProductAttributeId,
+                        principalTable: "ProductAttributes",
+                        principalColumn: "ProductAttributeId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Products",
                 columns: table => new
                 {
@@ -307,16 +357,11 @@ namespace IMS.Migrations
                     Name = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     Description = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
                     ProductCode = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    PurchasePrice = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    MarketPrice = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    SafetyStock = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    Barcode = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Brand = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    Category = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     ImagePath = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    BarcodeImagePath = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    QRCodeImagePath = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     IsActive = table.Column<bool>(type: "bit", nullable: false),
                     VendorId = table.Column<int>(type: "int", nullable: false),
-                    WarehouseId = table.Column<int>(type: "int", nullable: true),
                     IsDeleted = table.Column<bool>(type: "bit", nullable: false),
                     CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
                     CreatedBy = table.Column<int>(type: "int", nullable: false)
@@ -330,126 +375,6 @@ namespace IMS.Migrations
                         principalTable: "Vendors",
                         principalColumn: "VendorId",
                         onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_Products_Warehouses_WarehouseId",
-                        column: x => x.WarehouseId,
-                        principalTable: "Warehouses",
-                        principalColumn: "WarehouseId");
-                });
-
-            migrationBuilder.CreateTable(
-                name: "Inventories",
-                columns: table => new
-                {
-                    InventoryId = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    ProductId = table.Column<int>(type: "int", nullable: false),
-                    WarehouseId = table.Column<int>(type: "int", nullable: false),
-                    QuantityInKg = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    QuantityInSacks25 = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    QuantityInSacks50 = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    QuantityInTons = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    LooseSacks = table.Column<int>(type: "int", nullable: false),
-                    PricePerKg = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    PricePerSack25 = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    PricePerSack50 = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    PricePerTon = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    LotNumber = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ProductionDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    ExpiryDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    IsActive = table.Column<bool>(type: "bit", nullable: false),
-                    IsDeleted = table.Column<bool>(type: "bit", nullable: false),
-                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    CreatedBy = table.Column<int>(type: "int", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Inventories", x => x.InventoryId);
-                    table.ForeignKey(
-                        name: "FK_Inventories_Products_ProductId",
-                        column: x => x.ProductId,
-                        principalTable: "Products",
-                        principalColumn: "ProductId",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_Inventories_Warehouses_WarehouseId",
-                        column: x => x.WarehouseId,
-                        principalTable: "Warehouses",
-                        principalColumn: "WarehouseId",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "LooseSacks",
-                columns: table => new
-                {
-                    LooseSackId = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    ProductId = table.Column<int>(type: "int", nullable: false),
-                    WarehouseId = table.Column<int>(type: "int", nullable: false),
-                    OriginalSackId = table.Column<int>(type: "int", nullable: false),
-                    OriginalSackType = table.Column<int>(type: "int", nullable: false),
-                    CurrentLooseKg = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    OriginalSackWeightKg = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    Status = table.Column<int>(type: "int", nullable: false),
-                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    ConsumedDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    InitialLooseKg = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    SoldKg = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    LastSoldDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    TimesSold = table.Column<int>(type: "int", nullable: false),
-                    IsDeleted = table.Column<bool>(type: "bit", nullable: false),
-                    CreatedBy = table.Column<int>(type: "int", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_LooseSacks", x => x.LooseSackId);
-                    table.ForeignKey(
-                        name: "FK_LooseSacks_Products_ProductId",
-                        column: x => x.ProductId,
-                        principalTable: "Products",
-                        principalColumn: "ProductId",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_LooseSacks_Warehouses_WarehouseId",
-                        column: x => x.WarehouseId,
-                        principalTable: "Warehouses",
-                        principalColumn: "WarehouseId",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "ProductUnits",
-                columns: table => new
-                {
-                    ProductUnitId = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    ProductId = table.Column<int>(type: "int", nullable: false),
-                    UnitConversionId = table.Column<int>(type: "int", nullable: false),
-                    UsageContext = table.Column<int>(type: "int", nullable: false),
-                    IsDefault = table.Column<bool>(type: "bit", nullable: false),
-                    CustomConversionFactor = table.Column<decimal>(type: "decimal(18,6)", nullable: true),
-                    DisplayOrder = table.Column<int>(type: "int", nullable: false),
-                    IsActive = table.Column<bool>(type: "bit", nullable: false),
-                    IsDeleted = table.Column<bool>(type: "bit", nullable: false),
-                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    CreatedBy = table.Column<int>(type: "int", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ProductUnits", x => x.ProductUnitId);
-                    table.ForeignKey(
-                        name: "FK_ProductUnits_Products_ProductId",
-                        column: x => x.ProductId,
-                        principalTable: "Products",
-                        principalColumn: "ProductId",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_ProductUnits_UnitConversions_UnitConversionId",
-                        column: x => x.UnitConversionId,
-                        principalTable: "UnitConversions",
-                        principalColumn: "UnitConversionId",
-                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -470,7 +395,6 @@ namespace IMS.Migrations
                     SupplierPhone = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
                     Status = table.Column<int>(type: "int", nullable: false),
                     VendorId = table.Column<int>(type: "int", nullable: false),
-                    ProductId = table.Column<int>(type: "int", nullable: true),
                     IsDeleted = table.Column<bool>(type: "bit", nullable: false),
                     CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
                     CreatedBy = table.Column<int>(type: "int", nullable: false)
@@ -478,11 +402,6 @@ namespace IMS.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_PurchaseTransactions", x => x.PurchaseId);
-                    table.ForeignKey(
-                        name: "FK_PurchaseTransactions_Products_ProductId",
-                        column: x => x.ProductId,
-                        principalTable: "Products",
-                        principalColumn: "ProductId");
                     table.ForeignKey(
                         name: "FK_PurchaseTransactions_Vendors_VendorId",
                         column: x => x.VendorId,
@@ -492,31 +411,184 @@ namespace IMS.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "ProductVariants",
+                columns: table => new
+                {
+                    ProductVariantId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    ProductId = table.Column<int>(type: "int", nullable: false),
+                    Sku = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    VariantName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    Barcode = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    BarcodeImagePath = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    QRCodeImagePath = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    PurchasePrice = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    SellingPrice = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    ReorderLevel = table.Column<int>(type: "int", nullable: false),
+                    IsActive = table.Column<bool>(type: "bit", nullable: false),
+                    IsDeleted = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ProductVariants", x => x.ProductVariantId);
+                    table.ForeignKey(
+                        name: "FK_ProductVariants_Products_ProductId",
+                        column: x => x.ProductId,
+                        principalTable: "Products",
+                        principalColumn: "ProductId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Batches",
+                columns: table => new
+                {
+                    BatchId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    ProductVariantId = table.Column<int>(type: "int", nullable: false),
+                    BatchNumber = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    ManufactureDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    ExpiryDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    IsActive = table.Column<bool>(type: "bit", nullable: false),
+                    IsDeleted = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Batches", x => x.BatchId);
+                    table.ForeignKey(
+                        name: "FK_Batches_ProductVariants_ProductVariantId",
+                        column: x => x.ProductVariantId,
+                        principalTable: "ProductVariants",
+                        principalColumn: "ProductVariantId",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "PackConversions",
+                columns: table => new
+                {
+                    PackConversionId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    ProductId = table.Column<int>(type: "int", nullable: false),
+                    FromVariantId = table.Column<int>(type: "int", nullable: false),
+                    FromQuantity = table.Column<int>(type: "int", nullable: false),
+                    ToVariantId = table.Column<int>(type: "int", nullable: false),
+                    ToQuantity = table.Column<int>(type: "int", nullable: false),
+                    IsActive = table.Column<bool>(type: "bit", nullable: false),
+                    IsDeleted = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PackConversions", x => x.PackConversionId);
+                    table.ForeignKey(
+                        name: "FK_PackConversions_ProductVariants_FromVariantId",
+                        column: x => x.FromVariantId,
+                        principalTable: "ProductVariants",
+                        principalColumn: "ProductVariantId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_PackConversions_ProductVariants_ToVariantId",
+                        column: x => x.ToVariantId,
+                        principalTable: "ProductVariants",
+                        principalColumn: "ProductVariantId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_PackConversions_Products_ProductId",
+                        column: x => x.ProductId,
+                        principalTable: "Products",
+                        principalColumn: "ProductId",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "VariantAttributeValues",
+                columns: table => new
+                {
+                    VariantAttributeValueId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    ProductVariantId = table.Column<int>(type: "int", nullable: false),
+                    ProductAttributeValueId = table.Column<int>(type: "int", nullable: false),
+                    IsDeleted = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_VariantAttributeValues", x => x.VariantAttributeValueId);
+                    table.ForeignKey(
+                        name: "FK_VariantAttributeValues_ProductAttributeValues_ProductAttributeValueId",
+                        column: x => x.ProductAttributeValueId,
+                        principalTable: "ProductAttributeValues",
+                        principalColumn: "ProductAttributeValueId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_VariantAttributeValues_ProductVariants_ProductVariantId",
+                        column: x => x.ProductVariantId,
+                        principalTable: "ProductVariants",
+                        principalColumn: "ProductVariantId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Inventories",
+                columns: table => new
+                {
+                    InventoryId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    ProductVariantId = table.Column<int>(type: "int", nullable: false),
+                    WarehouseId = table.Column<int>(type: "int", nullable: false),
+                    BatchId = table.Column<int>(type: "int", nullable: false),
+                    Quantity = table.Column<int>(type: "int", nullable: false),
+                    IsActive = table.Column<bool>(type: "bit", nullable: false),
+                    IsDeleted = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Inventories", x => x.InventoryId);
+                    table.ForeignKey(
+                        name: "FK_Inventories_Batches_BatchId",
+                        column: x => x.BatchId,
+                        principalTable: "Batches",
+                        principalColumn: "BatchId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_Inventories_ProductVariants_ProductVariantId",
+                        column: x => x.ProductVariantId,
+                        principalTable: "ProductVariants",
+                        principalColumn: "ProductVariantId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_Inventories_Warehouses_WarehouseId",
+                        column: x => x.WarehouseId,
+                        principalTable: "Warehouses",
+                        principalColumn: "WarehouseId",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "InventoryAdjustments",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    InventoryId = table.Column<int>(type: "int", nullable: false),
+                    ProductVariantId = table.Column<int>(type: "int", nullable: false),
+                    BatchId = table.Column<int>(type: "int", nullable: false),
+                    WarehouseId = table.Column<int>(type: "int", nullable: false),
                     Type = table.Column<int>(type: "int", nullable: false),
                     Reason = table.Column<int>(type: "int", nullable: false),
                     Description = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    OriginalQuantityInKg = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    OriginalQuantityInSacks25 = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    OriginalQuantityInSacks50 = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    OriginalQuantityInTons = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    OriginalLooseSacks = table.Column<int>(type: "int", nullable: false),
-                    AdjustedQuantityInKg = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    AdjustedQuantityInSacks25 = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    AdjustedQuantityInSacks50 = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    AdjustedQuantityInTons = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    AdjustedLooseSacks = table.Column<int>(type: "int", nullable: false),
-                    TargetWarehouseId = table.Column<int>(type: "int", nullable: true),
-                    NewLooseSackId = table.Column<int>(type: "int", nullable: true),
+                    OriginalQuantity = table.Column<int>(type: "int", nullable: false),
+                    QuantityChange = table.Column<int>(type: "int", nullable: false),
                     AdjustedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     AdjustmentDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    RelatedTransactionId = table.Column<int>(type: "int", nullable: true),
-                    RelatedTransactionType = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     IsDeleted = table.Column<bool>(type: "bit", nullable: false),
                     CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
                     CreatedBy = table.Column<int>(type: "int", nullable: false)
@@ -525,116 +597,123 @@ namespace IMS.Migrations
                 {
                     table.PrimaryKey("PK_InventoryAdjustments", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_InventoryAdjustments_Inventories_InventoryId",
-                        column: x => x.InventoryId,
-                        principalTable: "Inventories",
-                        principalColumn: "InventoryId",
-                        onDelete: ReferentialAction.Cascade);
+                        name: "FK_InventoryAdjustments_Batches_BatchId",
+                        column: x => x.BatchId,
+                        principalTable: "Batches",
+                        principalColumn: "BatchId",
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_InventoryAdjustments_LooseSacks_NewLooseSackId",
-                        column: x => x.NewLooseSackId,
-                        principalTable: "LooseSacks",
-                        principalColumn: "LooseSackId");
+                        name: "FK_InventoryAdjustments_ProductVariants_ProductVariantId",
+                        column: x => x.ProductVariantId,
+                        principalTable: "ProductVariants",
+                        principalColumn: "ProductVariantId",
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_InventoryAdjustments_Warehouses_TargetWarehouseId",
-                        column: x => x.TargetWarehouseId,
-                        principalTable: "Warehouses",
-                        principalColumn: "WarehouseId");
-                });
-
-            migrationBuilder.CreateTable(
-                name: "ProductStocks",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    ProductId = table.Column<int>(type: "int", nullable: false),
-                    WarehouseId = table.Column<int>(type: "int", nullable: false),
-                    PurchaseId = table.Column<int>(type: "int", nullable: false),
-                    QuantityInKg = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    QuantityInSacks25 = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    QuantityInSacks50 = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    QuantityInTons = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    PricePerKg = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    PricePerSack25 = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    PricePerSack50 = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    PricePerTon = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    LotNumber = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ProductionDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    ExpiryDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    IsActive = table.Column<bool>(type: "bit", nullable: false),
-                    IsSoldOut = table.Column<bool>(type: "bit", nullable: false),
-                    IsDeleted = table.Column<bool>(type: "bit", nullable: false),
-                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    CreatedBy = table.Column<int>(type: "int", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ProductStocks", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_ProductStocks_Products_ProductId",
-                        column: x => x.ProductId,
-                        principalTable: "Products",
-                        principalColumn: "ProductId",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_ProductStocks_PurchaseTransactions_PurchaseId",
-                        column: x => x.PurchaseId,
-                        principalTable: "PurchaseTransactions",
-                        principalColumn: "PurchaseId",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_ProductStocks_Warehouses_WarehouseId",
+                        name: "FK_InventoryAdjustments_Warehouses_WarehouseId",
                         column: x => x.WarehouseId,
                         principalTable: "Warehouses",
                         principalColumn: "WarehouseId",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
-                name: "SaleTransactions",
+                name: "TransactionItems",
                 columns: table => new
                 {
-                    SaleId = table.Column<int>(type: "int", nullable: false)
+                    TransactionItemId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    SaleCode = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    CustomerId = table.Column<int>(type: "int", nullable: false),
-                    SaleDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    TransactionId = table.Column<int>(type: "int", nullable: false),
+                    TransactionType = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    ProductVariantId = table.Column<int>(type: "int", nullable: false),
+                    BatchId = table.Column<int>(type: "int", nullable: true),
+                    WarehouseId = table.Column<int>(type: "int", nullable: false),
+                    Quantity = table.Column<int>(type: "int", nullable: false),
+                    UnitPrice = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     Description = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    TotalAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    OtherCosts = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    Discount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    PaidAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    Status = table.Column<int>(type: "int", nullable: false),
-                    PaymentMethod = table.Column<int>(type: "int", nullable: false),
-                    PaymentReference = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    ReceiptPrinted = table.Column<bool>(type: "bit", nullable: false),
-                    ReceiptPrintedDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    ProductId = table.Column<int>(type: "int", nullable: true),
-                    ProductStockId = table.Column<int>(type: "int", nullable: true),
+                    PurchaseTransactionPurchaseId = table.Column<int>(type: "int", nullable: true),
+                    SaleTransactionSaleId = table.Column<int>(type: "int", nullable: true),
                     IsDeleted = table.Column<bool>(type: "bit", nullable: false),
                     CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
                     CreatedBy = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_SaleTransactions", x => x.SaleId);
+                    table.PrimaryKey("PK_TransactionItems", x => x.TransactionItemId);
                     table.ForeignKey(
-                        name: "FK_SaleTransactions_Customers_CustomerId",
-                        column: x => x.CustomerId,
-                        principalTable: "Customers",
-                        principalColumn: "CustomerId",
-                        onDelete: ReferentialAction.Cascade);
+                        name: "FK_TransactionItems_Batches_BatchId",
+                        column: x => x.BatchId,
+                        principalTable: "Batches",
+                        principalColumn: "BatchId",
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_SaleTransactions_ProductStocks_ProductStockId",
-                        column: x => x.ProductStockId,
-                        principalTable: "ProductStocks",
-                        principalColumn: "Id");
+                        name: "FK_TransactionItems_ProductVariants_ProductVariantId",
+                        column: x => x.ProductVariantId,
+                        principalTable: "ProductVariants",
+                        principalColumn: "ProductVariantId",
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_SaleTransactions_Products_ProductId",
-                        column: x => x.ProductId,
-                        principalTable: "Products",
-                        principalColumn: "ProductId");
+                        name: "FK_TransactionItems_PurchaseTransactions_PurchaseTransactionPurchaseId",
+                        column: x => x.PurchaseTransactionPurchaseId,
+                        principalTable: "PurchaseTransactions",
+                        principalColumn: "PurchaseId");
+                    table.ForeignKey(
+                        name: "FK_TransactionItems_SaleTransactions_SaleTransactionSaleId",
+                        column: x => x.SaleTransactionSaleId,
+                        principalTable: "SaleTransactions",
+                        principalColumn: "SaleId");
+                    table.ForeignKey(
+                        name: "FK_TransactionItems_Warehouses_WarehouseId",
+                        column: x => x.WarehouseId,
+                        principalTable: "Warehouses",
+                        principalColumn: "WarehouseId",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "RepackOperations",
+                columns: table => new
+                {
+                    RepackOperationId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    PackConversionId = table.Column<int>(type: "int", nullable: false),
+                    WarehouseId = table.Column<int>(type: "int", nullable: false),
+                    FromBatchId = table.Column<int>(type: "int", nullable: false),
+                    FromQuantity = table.Column<int>(type: "int", nullable: false),
+                    ToBatchId = table.Column<int>(type: "int", nullable: false),
+                    ToQuantity = table.Column<int>(type: "int", nullable: false),
+                    Notes = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    OperationDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    IsDeleted = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_RepackOperations", x => x.RepackOperationId);
+                    table.ForeignKey(
+                        name: "FK_RepackOperations_Batches_FromBatchId",
+                        column: x => x.FromBatchId,
+                        principalTable: "Batches",
+                        principalColumn: "BatchId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_RepackOperations_Batches_ToBatchId",
+                        column: x => x.ToBatchId,
+                        principalTable: "Batches",
+                        principalColumn: "BatchId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_RepackOperations_PackConversions_PackConversionId",
+                        column: x => x.PackConversionId,
+                        principalTable: "PackConversions",
+                        principalColumn: "PackConversionId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_RepackOperations_Warehouses_WarehouseId",
+                        column: x => x.WarehouseId,
+                        principalTable: "Warehouses",
+                        principalColumn: "WarehouseId",
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -643,13 +722,11 @@ namespace IMS.Migrations
                 {
                     TransactionId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    ProductId = table.Column<int>(type: "int", nullable: false),
+                    ProductVariantId = table.Column<int>(type: "int", nullable: false),
+                    BatchId = table.Column<int>(type: "int", nullable: true),
                     WarehouseId = table.Column<int>(type: "int", nullable: false),
                     Type = table.Column<int>(type: "int", nullable: false),
-                    QuantityInKg = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    QuantityInSacks25 = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    QuantityInSacks50 = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    QuantityInTons = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    Quantity = table.Column<int>(type: "int", nullable: false),
                     Description = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
                     TransactionDate = table.Column<DateTime>(type: "datetime2", nullable: false),
                     PurchaseTransactionId = table.Column<int>(type: "int", nullable: true),
@@ -663,16 +740,22 @@ namespace IMS.Migrations
                 {
                     table.PrimaryKey("PK_InventoryTransactions", x => x.TransactionId);
                     table.ForeignKey(
+                        name: "FK_InventoryTransactions_Batches_BatchId",
+                        column: x => x.BatchId,
+                        principalTable: "Batches",
+                        principalColumn: "BatchId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
                         name: "FK_InventoryTransactions_Inventories_InventoryId",
                         column: x => x.InventoryId,
                         principalTable: "Inventories",
                         principalColumn: "InventoryId");
                     table.ForeignKey(
-                        name: "FK_InventoryTransactions_Products_ProductId",
-                        column: x => x.ProductId,
-                        principalTable: "Products",
-                        principalColumn: "ProductId",
-                        onDelete: ReferentialAction.Cascade);
+                        name: "FK_InventoryTransactions_ProductVariants_ProductVariantId",
+                        column: x => x.ProductVariantId,
+                        principalTable: "ProductVariants",
+                        principalColumn: "ProductVariantId",
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_InventoryTransactions_PurchaseTransactions_PurchaseTransactionId",
                         column: x => x.PurchaseTransactionId,
@@ -689,69 +772,6 @@ namespace IMS.Migrations
                         principalTable: "Warehouses",
                         principalColumn: "WarehouseId",
                         onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "TransactionItems",
-                columns: table => new
-                {
-                    TransactionItemId = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    TransactionId = table.Column<int>(type: "int", nullable: false),
-                    TransactionType = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    ProductId = table.Column<int>(type: "int", nullable: false),
-                    QuantityInKg = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    QuantityInSacks25 = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    QuantityInSacks50 = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    QuantityInTons = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    UnitPricePerKg = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    UnitPricePerSack25 = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    UnitPricePerSack50 = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    UnitPricePerTon = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    SelectedUnit = table.Column<int>(type: "int", nullable: false),
-                    Quantity = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    UnitConversionId = table.Column<int>(type: "int", nullable: false),
-                    WarehouseId = table.Column<int>(type: "int", nullable: false),
-                    IsLooseSack = table.Column<bool>(type: "bit", nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    LotNumber = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    PurchaseTransactionPurchaseId = table.Column<int>(type: "int", nullable: true),
-                    SaleTransactionSaleId = table.Column<int>(type: "int", nullable: true),
-                    IsDeleted = table.Column<bool>(type: "bit", nullable: false),
-                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    CreatedBy = table.Column<int>(type: "int", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_TransactionItems", x => x.TransactionItemId);
-                    table.ForeignKey(
-                        name: "FK_TransactionItems_Products_ProductId",
-                        column: x => x.ProductId,
-                        principalTable: "Products",
-                        principalColumn: "ProductId",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_TransactionItems_PurchaseTransactions_PurchaseTransactionPurchaseId",
-                        column: x => x.PurchaseTransactionPurchaseId,
-                        principalTable: "PurchaseTransactions",
-                        principalColumn: "PurchaseId");
-                    table.ForeignKey(
-                        name: "FK_TransactionItems_SaleTransactions_SaleTransactionSaleId",
-                        column: x => x.SaleTransactionSaleId,
-                        principalTable: "SaleTransactions",
-                        principalColumn: "SaleId");
-                    table.ForeignKey(
-                        name: "FK_TransactionItems_UnitConversions_UnitConversionId",
-                        column: x => x.UnitConversionId,
-                        principalTable: "UnitConversions",
-                        principalColumn: "UnitConversionId",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_TransactionItems_Warehouses_WarehouseId",
-                        column: x => x.WarehouseId,
-                        principalTable: "Warehouses",
-                        principalColumn: "WarehouseId",
-                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateIndex(
@@ -794,9 +814,20 @@ namespace IMS.Migrations
                 filter: "[NormalizedUserName] IS NOT NULL");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Inventories_ProductId",
+                name: "IX_Batches_ProductVariantId",
+                table: "Batches",
+                column: "ProductVariantId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Inventories_BatchId",
                 table: "Inventories",
-                column: "ProductId");
+                column: "BatchId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Inventories_ProductVariantId_WarehouseId_BatchId",
+                table: "Inventories",
+                columns: new[] { "ProductVariantId", "WarehouseId", "BatchId" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Inventories_WarehouseId",
@@ -804,19 +835,24 @@ namespace IMS.Migrations
                 column: "WarehouseId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_InventoryAdjustments_InventoryId",
+                name: "IX_InventoryAdjustments_BatchId",
                 table: "InventoryAdjustments",
-                column: "InventoryId");
+                column: "BatchId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_InventoryAdjustments_NewLooseSackId",
+                name: "IX_InventoryAdjustments_ProductVariantId",
                 table: "InventoryAdjustments",
-                column: "NewLooseSackId");
+                column: "ProductVariantId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_InventoryAdjustments_TargetWarehouseId",
+                name: "IX_InventoryAdjustments_WarehouseId",
                 table: "InventoryAdjustments",
-                column: "TargetWarehouseId");
+                column: "WarehouseId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_InventoryTransactions_BatchId",
+                table: "InventoryTransactions",
+                column: "BatchId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_InventoryTransactions_InventoryId",
@@ -824,9 +860,9 @@ namespace IMS.Migrations
                 column: "InventoryId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_InventoryTransactions_ProductId",
+                name: "IX_InventoryTransactions_ProductVariantId",
                 table: "InventoryTransactions",
-                column: "ProductId");
+                column: "ProductVariantId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_InventoryTransactions_PurchaseTransactionId",
@@ -849,14 +885,24 @@ namespace IMS.Migrations
                 column: "JournalEntryId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_LooseSacks_ProductId",
-                table: "LooseSacks",
+                name: "IX_PackConversions_FromVariantId",
+                table: "PackConversions",
+                column: "FromVariantId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PackConversions_ProductId",
+                table: "PackConversions",
                 column: "ProductId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_LooseSacks_WarehouseId",
-                table: "LooseSacks",
-                column: "WarehouseId");
+                name: "IX_PackConversions_ToVariantId",
+                table: "PackConversions",
+                column: "ToVariantId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductAttributeValues_ProductAttributeId",
+                table: "ProductAttributeValues",
+                column: "ProductAttributeId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Products_VendorId",
@@ -864,39 +910,15 @@ namespace IMS.Migrations
                 column: "VendorId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Products_WarehouseId",
-                table: "Products",
-                column: "WarehouseId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ProductStocks_ProductId",
-                table: "ProductStocks",
+                name: "IX_ProductVariants_ProductId",
+                table: "ProductVariants",
                 column: "ProductId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_ProductStocks_PurchaseId",
-                table: "ProductStocks",
-                column: "PurchaseId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ProductStocks_WarehouseId",
-                table: "ProductStocks",
-                column: "WarehouseId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ProductUnits_ProductId",
-                table: "ProductUnits",
-                column: "ProductId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ProductUnits_UnitConversionId",
-                table: "ProductUnits",
-                column: "UnitConversionId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_PurchaseTransactions_ProductId",
-                table: "PurchaseTransactions",
-                column: "ProductId");
+                name: "IX_ProductVariants_Sku",
+                table: "ProductVariants",
+                column: "Sku",
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_PurchaseTransactions_VendorId",
@@ -904,24 +926,39 @@ namespace IMS.Migrations
                 column: "VendorId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_RepackOperations_FromBatchId",
+                table: "RepackOperations",
+                column: "FromBatchId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RepackOperations_PackConversionId",
+                table: "RepackOperations",
+                column: "PackConversionId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RepackOperations_ToBatchId",
+                table: "RepackOperations",
+                column: "ToBatchId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RepackOperations_WarehouseId",
+                table: "RepackOperations",
+                column: "WarehouseId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_SaleTransactions_CustomerId",
                 table: "SaleTransactions",
                 column: "CustomerId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_SaleTransactions_ProductId",
-                table: "SaleTransactions",
-                column: "ProductId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_SaleTransactions_ProductStockId",
-                table: "SaleTransactions",
-                column: "ProductStockId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_TransactionItems_ProductId",
+                name: "IX_TransactionItems_BatchId",
                 table: "TransactionItems",
-                column: "ProductId");
+                column: "BatchId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TransactionItems_ProductVariantId",
+                table: "TransactionItems",
+                column: "ProductVariantId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_TransactionItems_PurchaseTransactionPurchaseId",
@@ -934,14 +971,19 @@ namespace IMS.Migrations
                 column: "SaleTransactionSaleId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_TransactionItems_UnitConversionId",
-                table: "TransactionItems",
-                column: "UnitConversionId");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_TransactionItems_WarehouseId",
                 table: "TransactionItems",
                 column: "WarehouseId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_VariantAttributeValues_ProductAttributeValueId",
+                table: "VariantAttributeValues",
+                column: "ProductAttributeValueId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_VariantAttributeValues_ProductVariantId",
+                table: "VariantAttributeValues",
+                column: "ProductVariantId");
         }
 
         /// <inheritdoc />
@@ -972,10 +1014,13 @@ namespace IMS.Migrations
                 name: "JournalEntryItems");
 
             migrationBuilder.DropTable(
-                name: "ProductUnits");
+                name: "RepackOperations");
 
             migrationBuilder.DropTable(
                 name: "TransactionItems");
+
+            migrationBuilder.DropTable(
+                name: "VariantAttributeValues");
 
             migrationBuilder.DropTable(
                 name: "AspNetRoles");
@@ -984,37 +1029,43 @@ namespace IMS.Migrations
                 name: "AspNetUsers");
 
             migrationBuilder.DropTable(
-                name: "LooseSacks");
-
-            migrationBuilder.DropTable(
                 name: "Inventories");
 
             migrationBuilder.DropTable(
                 name: "JournalEntries");
 
             migrationBuilder.DropTable(
+                name: "PackConversions");
+
+            migrationBuilder.DropTable(
+                name: "PurchaseTransactions");
+
+            migrationBuilder.DropTable(
                 name: "SaleTransactions");
 
             migrationBuilder.DropTable(
-                name: "UnitConversions");
+                name: "ProductAttributeValues");
+
+            migrationBuilder.DropTable(
+                name: "Batches");
+
+            migrationBuilder.DropTable(
+                name: "Warehouses");
 
             migrationBuilder.DropTable(
                 name: "Customers");
 
             migrationBuilder.DropTable(
-                name: "ProductStocks");
+                name: "ProductAttributes");
 
             migrationBuilder.DropTable(
-                name: "PurchaseTransactions");
+                name: "ProductVariants");
 
             migrationBuilder.DropTable(
                 name: "Products");
 
             migrationBuilder.DropTable(
                 name: "Vendors");
-
-            migrationBuilder.DropTable(
-                name: "Warehouses");
         }
     }
 }

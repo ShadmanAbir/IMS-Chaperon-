@@ -7,8 +7,11 @@ namespace IMS.Models
         [Key]
         public int TransactionId { get; set; }
 
-        public int ProductId { get; set; }
-        public virtual Product Product { get; set; } = null!;
+        public int ProductVariantId { get; set; }
+        public virtual ProductVariant ProductVariant { get; set; } = null!;
+
+        public int? BatchId { get; set; }
+        public virtual Batch? Batch { get; set; }
 
         public int WarehouseId { get; set; }
         public virtual Warehouse Warehouse { get; set; } = null!;
@@ -16,10 +19,8 @@ namespace IMS.Models
         [Required]
         public TransactionType Type { get; set; } // In/Out
 
-        public decimal QuantityInKg { get; set; } = 0;
-        public decimal QuantityInSacks25 { get; set; } = 0;
-        public decimal QuantityInSacks50 { get; set; } = 0;
-        public decimal QuantityInTons { get; set; } = 0;
+        // Quantity in pieces
+        public int Quantity { get; set; } = 0;
 
         [StringLength(500)]
         public string? Description { get; set; }
@@ -36,7 +37,7 @@ namespace IMS.Models
 
     public enum TransactionType
     {
-        In = 1,   // Incoming (purchase)
-        Out = 2   // Outgoing (sale)
+        In = 1,   // Incoming (purchase, repack output, positive adjustment)
+        Out = 2   // Outgoing (sale, repack input, negative adjustment)
     }
 }

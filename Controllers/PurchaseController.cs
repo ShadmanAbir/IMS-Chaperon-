@@ -9,20 +9,15 @@ namespace IMS.Controllers
         private readonly TransactionService _transactionService;
         private readonly GenericService _genericService;
         private readonly ProductService _productService;
-        private readonly UnitConversionService _unitConversionService;
         private readonly InventoryService _inventoryService;
-        private readonly UtilityService _utilityService;
 
         public PurchaseController(TransactionService transactionService, GenericService genericService,
-            ProductService productService, UnitConversionService unitConversionService, 
-            InventoryService inventoryService, UtilityService utilityService)
+            ProductService productService, InventoryService inventoryService)
         {
             _transactionService = transactionService;
             _genericService = genericService;
             _productService = productService;
-            _unitConversionService = unitConversionService;
             _inventoryService = inventoryService;
-            _utilityService = utilityService;
         }
 
         // GET: Purchase
@@ -46,12 +41,8 @@ namespace IMS.Controllers
         // GET: Purchase/Create
         public async Task<IActionResult> Create()
         {
-            ViewBag.Vendors = await _genericService.GetAllVendorsAsync();
-            ViewBag.Products = await _productService.GetAllProductsAsync();
-            ViewBag.Units = await _unitConversionService.GetBuyableUnitsAsync()
-                .ContinueWith(task => task.Result.Where(u => u.UnitName == "25kg Sack" || u.UnitName == "50kg Sack").ToList());
-            ViewBag.Warehouses = await _genericService.GetAllWarehousesAsync();
-            return View();
+            await LoadDropdownsAsync();
+            return View(new PurchaseViewModel { PurchaseDate = DateTime.Now, Status = PurchaseStatus.Completed });
         }
 
         // POST: Purchase/Create
@@ -59,20 +50,17 @@ namespace IMS.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(PurchaseViewModel purchaseVm)
         {
+            if (!purchaseVm.PurchaseItems.Any(i => i.Quantity > 0))
+            {
+                ModelState.AddModelError("", "Add at least one purchase line.");
+            }
+
             if (ModelState.IsValid)
             {
                 try
                 {
-                    var createdPurchase = await _transactionService.CreatePurchaseAsync(purchaseVm);
-                    
-                    // Generate barcodes for each purchase item
-                    foreach (var item in purchaseVm.PurchaseItems)
-                    {
-                        // Generate (productcode+lot) barcode and QR code
-                        await GenerateItemBarcodesAsync(item, purchaseVm);
-                    }
-                    
-                    TempData["SuccessMessage"] = "Purchase created successfully with barcodes generated!";
+                    await _transactionService.CreatePurchaseAsync(purchaseVm);
+                    TempData["SuccessMessage"] = "Purchase created successfully! Stock and batches updated.";
                     return RedirectToAction(nameof(Index));
                 }
                 catch (Exception ex)
@@ -80,16 +68,12 @@ namespace IMS.Controllers
                     ModelState.AddModelError("", $"Error creating purchase: {ex.Message}");
                 }
             }
-            
-            ViewBag.Vendors = await _genericService.GetAllVendorsAsync();
-            ViewBag.Products = await _productService.GetAllProductsAsync();
-            ViewBag.Units = await _unitConversionService.GetBuyableUnitsAsync()
-                .ContinueWith(task => task.Result.Where(u => u.UnitName == "25kg Sack" || u.UnitName == "50kg Sack").ToList());
-            ViewBag.Warehouses = await _genericService.GetAllWarehousesAsync();
+
+            await LoadDropdownsAsync();
             return View(purchaseVm);
         }
 
-        // GET: Purchase/Create/WithVendor/5
+        // GET: Purchase/CreateWithVendor/5
         [HttpGet]
         public async Task<IActionResult> CreateWithVendor(int vendorId)
         {
@@ -99,16 +83,8 @@ namespace IMS.Controllers
                 return NotFound();
             }
 
-            // Get vendor balance information
             var vendorBalance = await _genericService.GetVendorTotalBalanceAsync(vendorId);
-
-            ViewBag.Vendor = vendor;
-            ViewBag.VendorBalance = vendorBalance;
-            ViewBag.Vendors = await _genericService.GetAllVendorsAsync();
-            ViewBag.Products = await _productService.GetAllProductsAsync();
-            ViewBag.Units = await _unitConversionService.GetBuyableUnitsAsync()
-                .ContinueWith(task => task.Result.Where(u => u.UnitName == "25kg Sack" || u.UnitName == "50kg Sack").ToList());
-            ViewBag.Warehouses = await _genericService.GetAllWarehousesAsync();
+            await LoadDropdownsAsync();
 
             var purchaseVm = new PurchaseViewModel
             {
@@ -117,68 +93,14 @@ namespace IMS.Controllers
                 VendorTotalDueAmount = vendor.TotalDueAmount,
                 VendorTotalAdvanceAmount = vendor.TotalAdvanceAmount,
                 VendorCurrentBalance = vendorBalance,
-                PurchaseDate = DateTime.Now
+                PurchaseDate = DateTime.Now,
+                Status = PurchaseStatus.Completed
             };
 
             return View("Create", purchaseVm);
         }
 
-        // New method to generate item-level barcodes after purchase
-        private async Task GenerateItemBarcodesAsync(PurchaseItemViewModel item, PurchaseViewModel purchaseVm)
-        {
-            try
-            {
-                if (string.IsNullOrEmpty(item.LotNumber) || item.ProductId <= 0)
-                    return;
-
-                var product = await _productService.GetProductByIdAsync(item.ProductId);
-                if (product == null || string.IsNullOrEmpty(product.ProductCode))
-                    return;
-
-                // Generate (productcode+lot) combination
-                var combinedCode = $"{product.ProductCode}-{item.LotNumber}";
-                
-                // Generate barcode
-                var barcodeBytes = _utilityService.GenerateBarcode(combinedCode);
-                var barcodeFileName = $"barcode_{item.ProductId}_{item.LotNumber}_{purchaseVm.PurchaseId}.png";
-                var barcodePath = Path.Combine("wwwroot", "ProductBarcodes", barcodeFileName);
-                
-                // Ensure directory exists
-                var directory = Path.GetDirectoryName(barcodePath);
-                if (!Directory.Exists(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
-                
-                // Save barcode image
-                await System.IO.File.WriteAllBytesAsync(barcodePath, barcodeBytes);
-                
-                // Generate QR code
-                var qrCodeBytes = _utilityService.GenerateQRCode(combinedCode);
-                var qrCodeFileName = $"qr_{item.ProductId}_{item.LotNumber}_{purchaseVm.PurchaseId}.png";
-                var qrCodePath = Path.Combine("wwwroot", "ProductQR", qrCodeFileName);
-                
-                // Ensure directory exists
-                var qrDirectory = Path.GetDirectoryName(qrCodePath);
-                if (!Directory.Exists(qrDirectory))
-                {
-                    Directory.CreateDirectory(qrDirectory);
-                }
-                
-                // Save QR code image
-                await System.IO.File.WriteAllBytesAsync(qrCodePath, qrCodeBytes);
-                
-                // Store the paths in the database (you might want to create a new table for this)
-                // For now, we'll just generate the files
-            }
-            catch (Exception ex)
-            {
-                // Log the error but don't fail the purchase
-                Console.WriteLine($"Error generating barcodes: {ex.Message}");
-            }
-        }
-
-        // GET: Purchase/Edit/5
+        // GET: Purchase/Edit/5 — header fields only; lines are immutable once stock moved
         public async Task<IActionResult> Edit(int id)
         {
             var purchase = await _transactionService.GetPurchaseByIdAsync(id);
@@ -186,12 +108,8 @@ namespace IMS.Controllers
             {
                 return NotFound();
             }
-            
-            ViewBag.Vendors = await _genericService.GetAllVendorsAsync();
-            ViewBag.Products = await _productService.GetAllProductsAsync();
-            ViewBag.Units = await _unitConversionService.GetBuyableUnitsAsync()
-                .ContinueWith(task => task.Result.Where(u => u.UnitName == "25kg Sack" || u.UnitName == "50kg Sack").ToList());
-            ViewBag.Warehouses = await _genericService.GetAllWarehousesAsync();
+
+            await LoadDropdownsAsync();
             return View(purchase);
         }
 
@@ -218,12 +136,8 @@ namespace IMS.Controllers
                     ModelState.AddModelError("", $"Error updating purchase: {ex.Message}");
                 }
             }
-            
-            ViewBag.Vendors = await _genericService.GetAllVendorsAsync();
-            ViewBag.Products = await _productService.GetAllProductsAsync();
-            ViewBag.Units = await _unitConversionService.GetBuyableUnitsAsync()
-                .ContinueWith(task => task.Result.Where(u => u.UnitName == "25kg Sack" || u.UnitName == "50kg Sack").ToList());
-            ViewBag.Warehouses = await _genericService.GetAllWarehousesAsync();
+
+            await LoadDropdownsAsync();
             return View(purchaseVm);
         }
 
@@ -236,40 +150,6 @@ namespace IMS.Controllers
                 return NotFound();
             }
             return View(purchase);
-        }
-
-        // GET: Purchase/GetStockByProduct
-        [HttpGet]
-        public async Task<IActionResult> GetStockByProduct(int productId)
-        {
-            try
-            {
-                var stockInfo = await _inventoryService.GetAvailableStockByProductAsync(productId);
-                return Json(new { success = true, data = stockInfo });
-            }
-            catch (Exception ex)
-            {
-                return Json(new { success = false, message = ex.Message });
-            }
-        }
-
-        // GET: Purchase/SearchVendors
-        [HttpGet]
-        public async Task<IActionResult> SearchVendors(string term)
-        {
-            try
-            {
-                var vendors = await _genericService.SearchVendorsAsync(term);
-                var vendorList = vendors.Select(v => new { 
-                    id = v.VendorId, 
-                    text = $"{v.Name} ({v.PhoneNumber ?? "No Phone"})" 
-                });
-                return Json(new { success = true, data = vendorList });
-            }
-            catch (Exception ex)
-            {
-                return Json(new { success = false, message = ex.Message });
-            }
         }
 
         // POST: Purchase/Delete/5
@@ -288,6 +168,70 @@ namespace IMS.Controllers
                 TempData["ErrorMessage"] = $"Error deleting purchase: {ex.Message}";
                 return RedirectToAction(nameof(Index));
             }
+        }
+
+        // AJAX: variant search for line dropdowns
+        [HttpGet]
+        public async Task<IActionResult> SearchVariants(string? term)
+        {
+            var variants = await _productService.SearchVariantsAsync(term);
+            return Json(variants.Select(v => new
+            {
+                id = v.ProductVariantId,
+                text = $"{v.ProductName} - {v.VariantName} ({v.Sku})",
+                purchasePrice = v.PurchasePrice,
+                stock = v.TotalStock
+            }));
+        }
+
+        // AJAX: batch-level stock of a variant (for the stock popup)
+        [HttpGet]
+        public async Task<IActionResult> GetVariantStock(int variantId)
+        {
+            try
+            {
+                var stock = await _inventoryService.GetAvailableStockAsync(variantId);
+                return Json(new
+                {
+                    success = true,
+                    data = stock.Select(s => new
+                    {
+                        s.WarehouseName,
+                        s.BatchNumber,
+                        expiryDate = s.ExpiryDate?.ToString("yyyy-MM-dd"),
+                        s.Quantity
+                    })
+                });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        // GET: Purchase/SearchVendors
+        [HttpGet]
+        public async Task<IActionResult> SearchVendors(string term)
+        {
+            try
+            {
+                var vendors = await _genericService.SearchVendorsAsync(term);
+                var vendorList = vendors.Select(v => new {
+                    id = v.VendorId,
+                    text = $"{v.Name} ({v.PhoneNumber ?? "No Phone"})"
+                });
+                return Json(new { success = true, data = vendorList });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        private async Task LoadDropdownsAsync()
+        {
+            ViewBag.Vendors = await _genericService.GetAllVendorsAsync();
+            ViewBag.Warehouses = await _genericService.GetAllWarehousesAsync();
         }
     }
 }

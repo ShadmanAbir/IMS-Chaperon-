@@ -20,9 +20,10 @@ namespace IMS.Controllers
             var sale = await _context.SaleTransactions
                 .Include(s => s.Customer)
                 .Include(s => s.TransactionItems)
-                    .ThenInclude(ti => ti.Product)
+                    .ThenInclude(ti => ti.ProductVariant)
+                        .ThenInclude(v => v.Product)
                 .Include(s => s.TransactionItems)
-                    .ThenInclude(ti => ti.UnitConversion)
+                    .ThenInclude(ti => ti.Batch)
                 .Include(s => s.TransactionItems)
                     .ThenInclude(ti => ti.Warehouse)
                 .FirstOrDefaultAsync(s => s.SaleId == id);
@@ -46,9 +47,10 @@ namespace IMS.Controllers
             var purchase = await _context.PurchaseTransactions
                 .Include(p => p.Vendor)
                 .Include(p => p.TransactionItems)
-                    .ThenInclude(ti => ti.Product)
+                    .ThenInclude(ti => ti.ProductVariant)
+                        .ThenInclude(v => v.Product)
                 .Include(p => p.TransactionItems)
-                    .ThenInclude(ti => ti.UnitConversion)
+                    .ThenInclude(ti => ti.Batch)
                 .Include(p => p.TransactionItems)
                     .ThenInclude(ti => ti.Warehouse)
                 .FirstOrDefaultAsync(p => p.PurchaseId == id);

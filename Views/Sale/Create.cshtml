@@ -1,466 +1,312 @@
 @model IMS.ViewModels.SaleViewModel
-
 @{
     ViewData["Title"] = "New Sale";
-    var products = ViewBag.Products as IEnumerable<IMS.ViewModels.ProductViewModel>;
-    var customers = ViewBag.Customers as IEnumerable<IMS.ViewModels.CustomerViewModel>;
-    var warehouses = ViewBag.Warehouses as IEnumerable<IMS.ViewModels.WarehouseViewModel>;
+    var customers = ViewBag.Customers as IEnumerable<IMS.ViewModels.CustomerViewModel> ?? Enumerable.Empty<IMS.ViewModels.CustomerViewModel>();
+    var warehouses = ViewBag.Warehouses as IEnumerable<IMS.ViewModels.WarehouseViewModel> ?? Enumerable.Empty<IMS.ViewModels.WarehouseViewModel>();
 }
 
-<div class="container-fluid">
-    <!-- Page Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-cash-register me-2"></i>New Sale</h2>
+    <a asp-action="Index" class="btn btn-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+</div>
+
+@if (Model != null && Model.CustomerId > 0)
+{
+    <div class="alert alert-info d-flex justify-content-between">
+        <div><strong>Customer:</strong> @Model.CustomerName</div>
         <div>
-            <h2 class="mb-1">NEW SALE</h2>
-            <nav class="modern-breadcrumb">
-                <a href="@Url.Action("Index", "Sale")">Sales</a>
-                <span class="mx-2">></span>
-                <span class="active">New Sale</span>
-            </nav>
+            <span class="me-3">Due: <strong class="text-danger">@Model.CustomerTotalDueAmount.ToString("C")</strong></span>
+            <span class="me-3">Advance: <strong class="text-success">@Model.CustomerTotalAdvanceAmount.ToString("C")</strong></span>
+            <span>Balance: <strong>@Model.CustomerCurrentBalance.ToString("C")</strong></span>
         </div>
-        <div>
-            <a asp-action="Index" class="btn btn-modern btn-modern-outline">
-                <i class="fas fa-times"></i> Cancel
-            </a>
+    </div>
+}
+
+<form asp-action="Create" method="post" id="saleForm">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <div class="card mb-4">
+        <div class="card-header"><strong>Sale Info</strong></div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="CustomerId" class="form-label">Customer</label>
+                    <select asp-for="CustomerId" class="form-select" required>
+                        <option value="">-- Select Customer --</option>
+                        @foreach (var customer in customers)
+                        {
+                            <option value="@customer.CustomerId">@customer.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="SaleDate" class="form-label">Sale Date</label>
+                    <input asp-for="SaleDate" type="date" class="form-control" />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Status" class="form-label">Status</label>
+                    <select asp-for="Status" class="form-select" asp-items="Html.GetEnumSelectList<IMS.ViewModels.SaleStatus>()"></select>
+                </div>
+            </div>
+            <div class="mb-0">
+                <label asp-for="Description" class="form-label">Description</label>
+                <input asp-for="Description" class="form-control" />
+            </div>
         </div>
     </div>
 
-    <form asp-action="Create" method="post" id="saleForm">
-        <div class="row g-4">
-            <!-- Left Column - Product Selection -->
-            <div class="col-lg-8">
-                <!-- Search Products -->
-                <div class="modern-card mb-3">
-                    <div class="modern-card-body">
-                        <div class="search-filter-bar" style="margin: 0; padding: 0; box-shadow: none; background: transparent;">
-                            <i class="fas fa-search text-muted"></i>
-                            <input type="text" class="search-input" placeholder="Search products by name or code..." id="productSearch" />
-                            <select class="form-select" id="warehouseFilter" style="width: auto; border-radius: 8px;">
-                                <option value="">All Warehouses</option>
-                                @if (warehouses != null)
-                                {
-                                    @foreach (var warehouse in warehouses)
-                                    {
-                                        <option value="@warehouse.Id">@warehouse.Name</option>
-                                    }
-                                }
-                            </select>
-                        </div>
-                    </div>
-                </div>
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Items</strong>
+            <span class="text-muted small me-auto ms-3">Batch defaults to Auto (earliest expiry first); pick one to override.</span>
+            <button type="button" class="btn btn-sm btn-primary" id="addRowBtn"><i class="fas fa-plus me-1"></i>Add Line</button>
+        </div>
+        <div class="card-body p-0">
+            <table class="table mb-0" id="itemsTable">
+                <thead>
+                    <tr>
+                        <th style="min-width: 240px;">Variant</th>
+                        <th style="min-width: 140px;">Warehouse</th>
+                        <th style="min-width: 190px;">Batch</th>
+                        <th style="width: 90px;">Qty (pcs)</th>
+                        <th style="width: 110px;">Unit Price</th>
+                        <th style="width: 110px;" class="text-end">Subtotal</th>
+                        <th style="width: 80px;"></th>
+                    </tr>
+                </thead>
+                <tbody id="itemRows"></tbody>
+                <tfoot>
+                    <tr>
+                        <th colspan="5" class="text-end">Total:</th>
+                        <th class="text-end" id="grandTotal">0.00</th>
+                        <th></th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
 
-                <!-- Product Grid -->
-                <div class="modern-card">
-                    <div class="modern-card-header">
-                        <i class="fas fa-shopping-bag me-2"></i>Select Products
-                    </div>
-                    <div class="modern-card-body">
-                        <div class="product-grid" id="productGrid" style="max-height: 600px; overflow-y: auto;">
-                            @if (products != null && products.Any())
-                            {
-                                @foreach (var product in products)
-                                {
-                                    <div class="product-card sale-product-card" data-product-id="@product.ProductId" data-product-name="@product.Name" data-product-code="@product.ProductCode">
-                                        <div class="product-image-container" style="height: 180px;">
-                                            @if (!string.IsNullOrEmpty(product.ImagePath))
-                                            {
-                                                <img src="@product.ImagePath" alt="@product.Name" />
-                                            }
-                                            else
-                                            {
-                                                <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #17a2b8; color: white; font-size: 2.5rem; font-weight: bold;">
-                                                    @product.Name.Substring(0, Math.Min(2, product.Name.Length))
-                                                </div>
-                                            }
-                                        </div>
-                                        <div class="product-info">
-                                            <div class="product-code">@product.ProductCode</div>
-                                            <div class="product-name">@product.Name</div>
-                                            <div class="product-stock text-success">In Stock: 200 kg</div>
-                                            <button type="button" class="btn btn-modern btn-modern-primary w-100 mt-2 add-to-cart-btn" data-product-id="@product.ProductId">
-                                                <i class="fas fa-plus"></i> Add to Cart
-                                            </button>
-                                        </div>
-                                    </div>
-                                }
-                            }
-                            else
-                            {
-                                <div class="empty-state">
-                                    <i class="fas fa-box-open"></i>
-                                    <h4>No Products Available</h4>
-                                    <p>Please add products first</p>
-                                </div>
-                            }
-                        </div>
-                    </div>
+    <div class="card mb-4">
+        <div class="card-header"><strong>Payment</strong></div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label asp-for="TotalAmount" class="form-label">Total Amount</label>
+                    <input asp-for="TotalAmount" type="number" step="0.01" class="form-control" readonly />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label asp-for="Discount" class="form-label">Discount</label>
+                    <input asp-for="Discount" type="number" step="0.01" min="0" class="form-control" />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label asp-for="OtherCosts" class="form-label">Other Costs</label>
+                    <input asp-for="OtherCosts" type="number" step="0.01" min="0" class="form-control" />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label asp-for="PaidAmount" class="form-label">Paid Amount</label>
+                    <input asp-for="PaidAmount" type="number" step="0.01" min="0" class="form-control" />
                 </div>
             </div>
-
-            <!-- Right Column - Cart & Customer Info -->
-            <div class="col-lg-4">
-                <!-- Customer Selection -->
-                <div class="modern-card mb-3">
-                    <div class="modern-card-header">
-                        <i class="fas fa-user me-2"></i>Customer Information
-                    </div>
-                    <div class="modern-card-body">
-                        <div class="mb-3">
-                            <label class="form-label">Customer</label>
-                            <select class="form-select" asp-for="CustomerId" id="customerSelect" required>
-                                <option value="">Select Customer</option>
-                                @if (customers != null)
-                                {
-                                    @foreach (var customer in customers)
-                                    {
-                                        <option value="@customer.CustomerId">@customer.Name - @customer.PhoneNumber</option>
-                                    }
-                                }
-                            </select>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Sale Date</label>
-                            <input type="date" class="form-control" asp-for="SaleDate" value="@DateTime.Now.ToString("yyyy-MM-dd")" required />
-                        </div>
-                        <div id="customerBalance" class="alert alert-info" style="display: none;">
-                            <small>Current Balance: <strong id="balanceAmount">$0.00</strong></small>
-                        </div>
-                    </div>
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label asp-for="PaymentMethod" class="form-label">Payment Method</label>
+                    <select asp-for="PaymentMethod" class="form-select" asp-items="Html.GetEnumSelectList<IMS.ViewModels.PaymentMethod>()"></select>
                 </div>
-
-                <!-- Shopping Cart -->
-                <div class="modern-card">
-                    <div class="modern-card-header d-flex justify-content-between align-items-center">
-                        <span><i class="fas fa-shopping-cart me-2"></i>Cart (<span id="cartCount">0</span>)</span>
-                        <button type="button" class="btn btn-sm btn-modern btn-modern-outline" id="clearCart">
-                            <i class="fas fa-trash"></i> Clear
-                        </button>
-                    </div>
-                    <div class="modern-card-body">
-                        <div id="cartItems" style="max-height: 300px; overflow-y: auto;">
-                            <div class="empty-state py-4">
-                                <i class="fas fa-shopping-cart fa-2x text-muted mb-2"></i>
-                                <p class="text-muted mb-0">Cart is empty</p>
-                            </div>
-                        </div>
-
-                        <!-- Cart Summary -->
-                        <div class="mt-3 pt-3 border-top">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span>Subtotal:</span>
-                                <strong id="subtotal">$0.00</strong>
-                            </div>
-                            <div class="mb-2">
-                                <label class="form-label small">Other Costs</label>
-                                <input type="number" class="form-control form-control-sm" asp-for="OtherCosts" id="otherCosts" step="0.01" value="0" />
-                            </div>
-                            <div class="mb-2">
-                                <label class="form-label small">Discount</label>
-                                <input type="number" class="form-control form-control-sm" asp-for="Discount" id="discount" step="0.01" value="0" />
-                            </div>
-                            <div class="d-flex justify-content-between mb-3 pt-2 border-top">
-                                <strong>Total:</strong>
-                                <strong class="text-primary-modern" id="totalAmount">$0.00</strong>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label">Paid Amount</label>
-                                <input type="number" class="form-control" asp-for="PaidAmount" id="paidAmount" step="0.01" value="0" required />
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label">Payment Method</label>
-                                <select class="form-select" asp-for="PaymentMethod" required>
-                                    <option value="1">Cash</option>
-                                    <option value="2">Credit Card</option>
-                                    <option value="3">Bank Transfer</option>
-                                    <option value="4">Mobile Payment</option>
-                                </select>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label">Notes (Optional)</label>
-                                <textarea class="form-control" asp-for="Description" rows="2"></textarea>
-                            </div>
-                            <button type="submit" class="btn btn-modern btn-modern-primary w-100" id="completeSaleBtn" disabled>
-                                <i class="fas fa-check"></i> Complete Sale
-                            </button>
-                        </div>
-                    </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="PaymentReference" class="form-label">Payment Reference</label>
+                    <input asp-for="PaymentReference" class="form-control" placeholder="Optional" />
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- Hidden fields for cart items -->
-        <div id="hiddenCartItems"></div>
-        <input type="hidden" asp-for="TotalAmount" id="hiddenTotalAmount" />
-    </form>
-</div>
+    <button type="submit" class="btn btn-success btn-lg"><i class="fas fa-save me-1"></i>Save Sale</button>
+</form>
 
-<!-- Product Detail Modal -->
-<div class="modal fade modal-modern" id="productDetailModal" tabindex="-1">
-    <div class="modal-dialog">
+<!-- Stock breakdown modal -->
+<div class="modal fade" id="stockModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Add to Cart</h5>
+                <h5 class="modal-title">Stock by Batch <span id="stockModalVariant" class="text-muted fs-6"></span></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body">
-                <div class="text-center mb-3">
-                    <img id="modalProductImage" src="" alt="" style="max-height: 150px; border-radius: 12px;" />
-                </div>
-                <h5 id="modalProductName" class="text-center mb-3"></h5>
-                
-                <div class="mb-3">
-                    <label class="form-label">Warehouse</label>
-                    <select class="form-select" id="modalWarehouse" required>
-                        <option value="">Select Warehouse</option>
-                    </select>
-                    <small class="text-muted">Available: <span id="availableStock">0</span> kg</small>
-                </div>
-                
-                <div class="mb-3">
-                    <label class="form-label">Unit</label>
-                    <select class="form-select" id="modalUnit" required>
-                        <option value="">Select Unit</option>
-                        <option value="kg">Kilogram (kg)</option>
-                        <option value="25kg">25kg Sack</option>
-                        <option value="50kg">50kg Sack</option>
-                    </select>
-                </div>
-                
-                <div class="mb-3">
-                    <label class="form-label">Quantity</label>
-                    <input type="number" class="form-control" id="modalQuantity" step="0.01" min="0.01" required />
-                </div>
-                
-                <div class="mb-3">
-                    <label class="form-label">Unit Price</label>
-                    <input type="number" class="form-control" id="modalPrice" step="0.01" min="0" required />
-                    <small class="text-muted">Suggested: $<span id="suggestedPrice">0.00</span></small>
-                </div>
-                
-                <div class="alert alert-info">
-                    <strong>Subtotal: $<span id="modalSubtotal">0.00</span></strong>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-modern btn-modern-outline" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-modern btn-modern-primary" id="addToCartConfirm">Add to Cart</button>
+            <div class="modal-body p-0">
+                <table class="table mb-0">
+                    <thead>
+                        <tr><th>Warehouse</th><th>Batch</th><th>Expiry</th><th class="text-end">Qty (pcs)</th></tr>
+                    </thead>
+                    <tbody id="stockModalRows"></tbody>
+                </table>
             </div>
         </div>
     </div>
 </div>
 
 @section Scripts {
+    <partial name="_ValidationScriptsPartial" />
     <script>
-        let cart = [];
-        let currentProductId = null;
-        let productData = @Html.Raw(Json.Serialize(products));
-        
-        $(document).ready(function() {
-            // Product search
-            $('#productSearch').on('input', function() {
-                const searchTerm = $(this).val().toLowerCase();
-                filterProducts();
-            });
-            
-            $('#warehouseFilter').on('change', function() {
-                filterProducts();
-            });
-            
-            function filterProducts() {
-                const searchTerm = $('#productSearch').val().toLowerCase();
-                const warehouseId = $('#warehouseFilter').val();
-                
-                $('.sale-product-card').each(function() {
-                    const productName = $(this).data('product-name').toLowerCase();
-                    const productCode = $(this).data('product-code').toLowerCase();
-                    const matchesSearch = productName.includes(searchTerm) || productCode.includes(searchTerm);
-                    
-                    if (matchesSearch) {
-                        $(this).show();
-                    } else {
-                        $(this).hide();
-                    }
-                });
-            }
-            
-            // Add to cart button click
-            $('.add-to-cart-btn').on('click', function() {
-                currentProductId = $(this).data('product-id');
-                const product = productData.find(p => p.productId === currentProductId);
-                
-                if (product) {
-                    $('#modalProductName').text(product.name);
-                    if (product.imagePath) {
-                        $('#modalProductImage').attr('src', product.imagePath).show();
-                    } else {
-                        $('#modalProductImage').hide();
-                    }
-                    
-                    // Load warehouses for this product
-                    loadWarehousesForProduct(currentProductId);
-                    
-                    // Load suggested price
-                    loadProductPrices(currentProductId);
-                    
-                    $('#productDetailModal').modal('show');
+        (function () {
+            const warehouses = [
+                @foreach (var w in warehouses)
+                {
+                    @:{ id: @w.Id, name: '@Html.Raw(Html.Encode(w.Name))' },
                 }
-            });
-            
-            function loadWarehousesForProduct(productId) {
-                $.get('@Url.Action("GetAvailableWarehousesForProduct", "Sale")', { productId: productId }, function(response) {
-                    if (response.success) {
-                        $('#modalWarehouse').empty().append('<option value="">Select Warehouse</option>');
-                        response.data.forEach(function(warehouse) {
-                            $('#modalWarehouse').append(`<option value="${warehouse.id}" data-available="${warehouse.availableQuantity}">${warehouse.name} (${warehouse.availableQuantity} kg)</option>`);
+            ];
+            let rowIndex = 0;
+
+            function warehouseOptions() {
+                return '<option value="">-- Warehouse --</option>' +
+                    warehouses.map(w => '<option value="' + w.id + '">' + w.name + '</option>').join('');
+            }
+
+            function addRow() {
+                const i = rowIndex++;
+                const row = document.createElement('tr');
+                row.innerHTML =
+                    '<td class="position-relative">' +
+                    '  <input type="text" class="form-control variant-search" placeholder="Search product / SKU / scan barcode..." autocomplete="off" />' +
+                    '  <input type="hidden" name="SaleItems[' + i + '].ProductVariantId" class="variant-id" />' +
+                    '  <input type="hidden" name="SaleItems[' + i + '].VariantName" class="variant-name" />' +
+                    '  <div class="list-group variant-results position-absolute w-100" style="z-index: 1050; max-height: 220px; overflow-y: auto;"></div>' +
+                    '</td>' +
+                    '<td><select name="SaleItems[' + i + '].WarehouseId" class="form-select warehouse-select" required>' + warehouseOptions() + '</select></td>' +
+                    '<td><select name="SaleItems[' + i + '].BatchId" class="form-select batch-select">' +
+                    '  <option value="">Auto (FEFO)</option>' +
+                    '</select></td>' +
+                    '<td><input type="number" name="SaleItems[' + i + '].Quantity" class="form-control qty" min="1" value="1" required /></td>' +
+                    '<td><input type="number" name="SaleItems[' + i + '].UnitPrice" class="form-control price" min="0" step="0.01" value="0" required /></td>' +
+                    '<td class="text-end align-middle subtotal">0.00</td>' +
+                    '<td class="align-middle text-nowrap">' +
+                    '  <button type="button" class="btn btn-sm btn-outline-info stock-btn" title="Stock by batch" disabled><i class="fas fa-boxes"></i></button> ' +
+                    '  <button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="fas fa-times"></i></button>' +
+                    '</td>';
+                document.getElementById('itemRows').appendChild(row);
+                wireRow(row);
+            }
+
+            function loadBatches(row) {
+                const variantId = row.querySelector('.variant-id').value;
+                const warehouseId = row.querySelector('.warehouse-select').value;
+                const batchSelect = row.querySelector('.batch-select');
+                batchSelect.innerHTML = '<option value="">Auto (FEFO)</option>';
+                if (!variantId || !warehouseId) return;
+                fetch('@Url.Action("GetBatches")?variantId=' + variantId + '&warehouseId=' + warehouseId)
+                    .then(r => r.json())
+                    .then(res => {
+                        if (!res.success) return;
+                        res.data.forEach(function (b) {
+                            const label = b.batchNumber +
+                                ' | ' + (b.expiryDate ? 'exp ' + b.expiryDate : 'no expiry') +
+                                ' | ' + b.quantity + ' pcs' +
+                                (b.isExpired ? ' (EXPIRED)' : '');
+                            const opt = new Option(label, b.batchId);
+                            batchSelect.appendChild(opt);
                         });
-                    }
-                });
-            }
-            
-            function loadProductPrices(productId) {
-                $.get('@Url.Action("GetProductPrices", "Sale")', { productId: productId }, function(response) {
-                    if (response.success) {
-                        $('#suggestedPrice').text(response.data.suggestedPrice.toFixed(2));
-                        $('#modalPrice').val(response.data.suggestedPrice.toFixed(2));
-                        calculateModalSubtotal();
-                    }
-                });
-            }
-            
-            $('#modalWarehouse').on('change', function() {
-                const available = $(this).find(':selected').data('available') || 0;
-                $('#availableStock').text(available);
-            });
-            
-            $('#modalQuantity, #modalPrice').on('input', calculateModalSubtotal);
-            
-            function calculateModalSubtotal() {
-                const quantity = parseFloat($('#modalQuantity').val()) || 0;
-                const price = parseFloat($('#modalPrice').val()) || 0;
-                const subtotal = quantity * price;
-                $('#modalSubtotal').text(subtotal.toFixed(2));
-            }
-            
-            // Add to cart confirm
-            $('#addToCartConfirm').on('click', function() {
-                const product = productData.find(p => p.productId === currentProductId);
-                const warehouseId = parseInt($('#modalWarehouse').val());
-                const warehouseName = $('#modalWarehouse option:selected').text().split('(')[0].trim();
-                const unit = $('#modalUnit').val();
-                const quantity = parseFloat($('#modalQuantity').val());
-                const price = parseFloat($('#modalPrice').val());
-                
-                if (!warehouseId || !unit || !quantity || !price) {
-                    alert('Please fill all fields');
-                    return;
-                }
-                
-                const cartItem = {
-                    productId: currentProductId,
-                    productName: product.name,
-                    warehouseId: warehouseId,
-                    warehouseName: warehouseName,
-                    unit: unit,
-                    quantity: quantity,
-                    price: price,
-                    subtotal: quantity * price
-                };
-                
-                cart.push(cartItem);
-                updateCart();
-                $('#productDetailModal').modal('hide');
-                resetModal();
-            });
-            
-            function resetModal() {
-                $('#modalWarehouse').val('');
-                $('#modalUnit').val('');
-                $('#modalQuantity').val('');
-                $('#modalPrice').val('');
-                $('#modalSubtotal').text('0.00');
-                $('#availableStock').text('0');
-            }
-            
-            function updateCart() {
-                if (cart.length === 0) {
-                    $('#cartItems').html(`
-                        <div class="empty-state py-4">
-                            <i class="fas fa-shopping-cart fa-2x text-muted mb-2"></i>
-                            <p class="text-muted mb-0">Cart is empty</p>
-                        </div>
-                    `);
-                    $('#completeSaleBtn').prop('disabled', true);
-                } else {
-                    let html = '';
-                    cart.forEach((item, index) => {
-                        html += `
-                            <div class="cart-item mb-2 p-2 border rounded">
-                                <div class="d-flex justify-content-between align-items-start">
-                                    <div class="flex-grow-1">
-                                        <strong>${item.productName}</strong>
-                                        <div class="small text-muted">${item.warehouseName}</div>
-                                        <div class="small">${item.quantity} ${item.unit} × $${item.price.toFixed(2)}</div>
-                                    </div>
-                                    <div class="text-end">
-                                        <div class="fw-bold">$${item.subtotal.toFixed(2)}</div>
-                                        <button type="button" class="btn btn-sm btn-outline-danger remove-item" data-index="${index}">
-                                            <i class="fas fa-times"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        `;
                     });
-                    $('#cartItems').html(html);
-                    $('#completeSaleBtn').prop('disabled', false);
-                }
-                
-                $('#cartCount').text(cart.length);
-                calculateTotals();
-                updateHiddenFields();
             }
-            
-            $(document).on('click', '.remove-item', function() {
-                const index = $(this).data('index');
-                cart.splice(index, 1);
-                updateCart();
-            });
-            
-            $('#clearCart').on('click', function() {
-                if (confirm('Clear all items from cart?')) {
-                    cart = [];
-                    updateCart();
-                }
-            });
-            
-            $('#otherCosts, #discount').on('input', calculateTotals);
-            
-            function calculateTotals() {
-                const subtotal = cart.reduce((sum, item) => sum + item.subtotal, 0);
-                const otherCosts = parseFloat($('#otherCosts').val()) || 0;
-                const discount = parseFloat($('#discount').val()) || 0;
-                const total = subtotal + otherCosts - discount;
-                
-                $('#subtotal').text('$' + subtotal.toFixed(2));
-                $('#totalAmount').text('$' + total.toFixed(2));
-                $('#hiddenTotalAmount').val(total.toFixed(2));
-            }
-            
-            function updateHiddenFields() {
-                $('#hiddenCartItems').empty();
-                cart.forEach((item, index) => {
-                    $('#hiddenCartItems').append(`
-                        <input type="hidden" name="SaleItems[${index}].ProductId" value="${item.productId}" />
-                        <input type="hidden" name="SaleItems[${index}].ProductName" value="${item.productName}" />
-                        <input type="hidden" name="SaleItems[${index}].WarehouseId" value="${item.warehouseId}" />
-                        <input type="hidden" name="SaleItems[${index}].WarehouseName" value="${item.warehouseName}" />
-                        <input type="hidden" name="SaleItems[${index}].UnitConversionId" value="1" />
-                        <input type="hidden" name="SaleItems[${index}].UnitName" value="${item.unit}" />
-                        <input type="hidden" name="SaleItems[${index}].Quantity" value="${item.quantity}" />
-                        <input type="hidden" name="SaleItems[${index}].UnitPrice" value="${item.price}" />
-                    `);
+
+            function wireRow(row) {
+                const search = row.querySelector('.variant-search');
+                const results = row.querySelector('.variant-results');
+                let debounce;
+
+                search.addEventListener('input', function () {
+                    clearTimeout(debounce);
+                    const term = this.value.trim();
+                    row.querySelector('.variant-id').value = '';
+                    row.querySelector('.stock-btn').disabled = true;
+                    if (term.length < 1) { results.innerHTML = ''; return; }
+                    debounce = setTimeout(function () {
+                        fetch('@Url.Action("SearchVariants")?term=' + encodeURIComponent(term))
+                            .then(r => r.json())
+                            .then(items => {
+                                results.innerHTML = items.map(v =>
+                                    '<button type="button" class="list-group-item list-group-item-action" data-id="' + v.id + '" data-price="' + v.sellingPrice + '" data-text="' + v.text.replace(/"/g, '&quot;') + '">' +
+                                    v.text + ' <span class="text-muted small">stock: ' + v.stock + '</span></button>').join('');
+                            });
+                    }, 250);
                 });
+
+                results.addEventListener('click', function (e) {
+                    const btn = e.target.closest('button[data-id]');
+                    if (!btn) return;
+                    search.value = btn.dataset.text;
+                    row.querySelector('.variant-id').value = btn.dataset.id;
+                    row.querySelector('.variant-name').value = btn.dataset.text;
+                    row.querySelector('.stock-btn').disabled = false;
+                    const price = row.querySelector('.price');
+                    if (parseFloat(price.value) === 0) price.value = btn.dataset.price;
+                    results.innerHTML = '';
+                    loadBatches(row);
+                    recalc();
+                });
+
+                row.querySelector('.warehouse-select').addEventListener('change', function () {
+                    loadBatches(row);
+                });
+
+                row.querySelector('.stock-btn').addEventListener('click', function () {
+                    const variantId = row.querySelector('.variant-id').value;
+                    if (!variantId) return;
+                    fetch('@Url.Action("GetVariantStock")?variantId=' + variantId)
+                        .then(r => r.json())
+                        .then(res => {
+                            if (!res.success) return;
+                            document.getElementById('stockModalVariant').textContent = '— ' + row.querySelector('.variant-name').value;
+                            document.getElementById('stockModalRows').innerHTML = res.data.length
+                                ? res.data.map(s =>
+                                    '<tr><td>' + s.warehouseName + '</td><td><code>' + s.batchNumber + '</code></td><td>' +
+                                    (s.expiryDate || '-') + '</td><td class="text-end">' + s.quantity + '</td></tr>').join('')
+                                : '<tr><td colspan="4" class="text-center text-muted">No stock available</td></tr>';
+                            new bootstrap.Modal(document.getElementById('stockModal')).show();
+                        });
+                });
+
+                row.querySelector('.remove-row').addEventListener('click', function () {
+                    row.remove();
+                    reindex();
+                    recalc();
+                });
+
+                row.querySelector('.qty').addEventListener('input', recalc);
+                row.querySelector('.price').addEventListener('input', recalc);
             }
-        });
+
+            function reindex() {
+                document.querySelectorAll('#itemRows tr').forEach(function (row, i) {
+                    row.querySelectorAll('input, select').forEach(function (el) {
+                        if (el.name) el.name = el.name.replace(/SaleItems\[\d+\]/, 'SaleItems[' + i + ']');
+                    });
+                });
+                rowIndex = document.querySelectorAll('#itemRows tr').length;
+            }
+
+            function recalc() {
+                let total = 0;
+                document.querySelectorAll('#itemRows tr').forEach(function (row) {
+                    const qty = parseFloat(row.querySelector('.qty').value) || 0;
+                    const price = parseFloat(row.querySelector('.price').value) || 0;
+                    const sub = qty * price;
+                    row.querySelector('.subtotal').textContent = sub.toFixed(2);
+                    total += sub;
+                });
+                document.getElementById('grandTotal').textContent = total.toFixed(2);
+                document.getElementById('TotalAmount').value = total.toFixed(2);
+            }
+
+            document.getElementById('addRowBtn').addEventListener('click', addRow);
+            document.getElementById('saleForm').addEventListener('submit', function (e) {
+                const missing = Array.from(document.querySelectorAll('#itemRows tr'))
+                    .some(row => !row.querySelector('.variant-id').value);
+                if (missing) {
+                    e.preventDefault();
+                    alert('Every line must have a variant selected from the search results.');
+                }
+            });
+
+            addRow();
+        })();
     </script>
 }

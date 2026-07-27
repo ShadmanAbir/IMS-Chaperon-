@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace IMS.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260727200909_InitialCreate")]
+    [Migration("20260727211534_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -24,6 +24,47 @@ namespace IMS.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+            modelBuilder.Entity("IMS.Models.Batch", b =>
+                {
+                    b.Property<int>("BatchId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BatchId"));
+
+                    b.Property<string>("BatchNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ExpiryDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ManufactureDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ProductVariantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("BatchId");
+
+                    b.HasIndex("ProductVariantId");
+
+                    b.ToTable("Batches");
+                });
 
             modelBuilder.Entity("IMS.Models.Customer", b =>
                 {
@@ -86,13 +127,13 @@ namespace IMS.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InventoryId"));
 
+                    b.Property<int>("BatchId")
+                        .HasColumnType("int");
+
                     b.Property<int>("CreatedBy")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("ExpiryDate")
                         .HasColumnType("datetime2");
 
                     b.Property<bool>("IsActive")
@@ -101,50 +142,23 @@ namespace IMS.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
-                    b.Property<int>("LooseSacks")
+                    b.Property<int>("ProductVariantId")
                         .HasColumnType("int");
 
-                    b.Property<string>("LotNumber")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<decimal>("PricePerKg")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("PricePerSack25")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("PricePerSack50")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("PricePerTon")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int>("ProductId")
+                    b.Property<int>("Quantity")
                         .HasColumnType("int");
-
-                    b.Property<DateTime?>("ProductionDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<decimal>("QuantityInKg")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("QuantityInSacks25")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("QuantityInSacks50")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("QuantityInTons")
-                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("WarehouseId")
                         .HasColumnType("int");
 
                     b.HasKey("InventoryId");
 
-                    b.HasIndex("ProductId");
+                    b.HasIndex("BatchId");
 
                     b.HasIndex("WarehouseId");
+
+                    b.HasIndex("ProductVariantId", "WarehouseId", "BatchId")
+                        .IsUnique();
 
                     b.ToTable("Inventories");
                 });
@@ -162,23 +176,11 @@ namespace IMS.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<int>("AdjustedLooseSacks")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("AdjustedQuantityInKg")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("AdjustedQuantityInSacks25")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("AdjustedQuantityInSacks50")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("AdjustedQuantityInTons")
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<DateTime>("AdjustmentDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<int>("BatchId")
+                        .HasColumnType("int");
 
                     b.Property<int>("CreatedBy")
                         .HasColumnType("int");
@@ -190,52 +192,34 @@ namespace IMS.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<int>("InventoryId")
-                        .HasColumnType("int");
-
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
-                    b.Property<int?>("NewLooseSackId")
+                    b.Property<int>("OriginalQuantity")
                         .HasColumnType("int");
 
-                    b.Property<int>("OriginalLooseSacks")
+                    b.Property<int>("ProductVariantId")
                         .HasColumnType("int");
 
-                    b.Property<decimal>("OriginalQuantityInKg")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("OriginalQuantityInSacks25")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("OriginalQuantityInSacks50")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("OriginalQuantityInTons")
-                        .HasColumnType("decimal(18,2)");
+                    b.Property<int>("QuantityChange")
+                        .HasColumnType("int");
 
                     b.Property<int>("Reason")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("RelatedTransactionId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("RelatedTransactionType")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int?>("TargetWarehouseId")
                         .HasColumnType("int");
 
                     b.Property<int>("Type")
                         .HasColumnType("int");
 
+                    b.Property<int>("WarehouseId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("InventoryId");
+                    b.HasIndex("BatchId");
 
-                    b.HasIndex("NewLooseSackId");
+                    b.HasIndex("ProductVariantId");
 
-                    b.HasIndex("TargetWarehouseId");
+                    b.HasIndex("WarehouseId");
 
                     b.ToTable("InventoryAdjustments");
                 });
@@ -247,6 +231,9 @@ namespace IMS.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TransactionId"));
+
+                    b.Property<int?>("BatchId")
+                        .HasColumnType("int");
 
                     b.Property<int>("CreatedBy")
                         .HasColumnType("int");
@@ -264,23 +251,14 @@ namespace IMS.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
-                    b.Property<int>("ProductId")
+                    b.Property<int>("ProductVariantId")
                         .HasColumnType("int");
 
                     b.Property<int?>("PurchaseTransactionId")
                         .HasColumnType("int");
 
-                    b.Property<decimal>("QuantityInKg")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("QuantityInSacks25")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("QuantityInSacks50")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("QuantityInTons")
-                        .HasColumnType("decimal(18,2)");
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
 
                     b.Property<int?>("SaleTransactionId")
                         .HasColumnType("int");
@@ -296,9 +274,11 @@ namespace IMS.Migrations
 
                     b.HasKey("TransactionId");
 
+                    b.HasIndex("BatchId");
+
                     b.HasIndex("InventoryId");
 
-                    b.HasIndex("ProductId");
+                    b.HasIndex("ProductVariantId");
 
                     b.HasIndex("PurchaseTransactionId");
 
@@ -396,16 +376,13 @@ namespace IMS.Migrations
                     b.ToTable("JournalEntryItems");
                 });
 
-            modelBuilder.Entity("IMS.Models.LooseSack", b =>
+            modelBuilder.Entity("IMS.Models.PackConversion", b =>
                 {
-                    b.Property<int>("LooseSackId")
+                    b.Property<int>("PackConversionId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LooseSackId"));
-
-                    b.Property<DateTime?>("ConsumedDate")
-                        .HasColumnType("datetime2");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PackConversionId"));
 
                     b.Property<int>("CreatedBy")
                         .HasColumnType("int");
@@ -413,49 +390,36 @@ namespace IMS.Migrations
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<decimal>("CurrentLooseKg")
-                        .HasColumnType("decimal(18,2)");
+                    b.Property<int>("FromQuantity")
+                        .HasColumnType("int");
 
-                    b.Property<decimal>("InitialLooseKg")
-                        .HasColumnType("decimal(18,2)");
+                    b.Property<int>("FromVariantId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
-                    b.Property<DateTime?>("LastSoldDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("OriginalSackId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("OriginalSackType")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("OriginalSackWeightKg")
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
-                    b.Property<decimal>("SoldKg")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int>("Status")
+                    b.Property<int>("ToQuantity")
                         .HasColumnType("int");
 
-                    b.Property<int>("TimesSold")
+                    b.Property<int>("ToVariantId")
                         .HasColumnType("int");
 
-                    b.Property<int>("WarehouseId")
-                        .HasColumnType("int");
+                    b.HasKey("PackConversionId");
 
-                    b.HasKey("LooseSackId");
+                    b.HasIndex("FromVariantId");
 
                     b.HasIndex("ProductId");
 
-                    b.HasIndex("WarehouseId");
+                    b.HasIndex("ToVariantId");
 
-                    b.ToTable("LooseSacks");
+                    b.ToTable("PackConversions");
                 });
 
             modelBuilder.Entity("IMS.Models.Product", b =>
@@ -466,11 +430,13 @@ namespace IMS.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProductId"));
 
-                    b.Property<string>("Barcode")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<string>("Brand")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
-                    b.Property<string>("BarcodeImagePath")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<string>("Category")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("CreatedBy")
                         .HasColumnType("int");
@@ -492,9 +458,6 @@ namespace IMS.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
-                    b.Property<decimal>("MarketPrice")
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -505,45 +468,28 @@ namespace IMS.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<decimal>("PurchasePrice")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("QRCodeImagePath")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<decimal>("SafetyStock")
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<int>("VendorId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("WarehouseId")
                         .HasColumnType("int");
 
                     b.HasKey("ProductId");
 
                     b.HasIndex("VendorId");
 
-                    b.HasIndex("WarehouseId");
-
                     b.ToTable("Products");
                 });
 
-            modelBuilder.Entity("IMS.Models.ProductStock", b =>
+            modelBuilder.Entity("IMS.Models.ProductAttribute", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<int>("ProductAttributeId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProductAttributeId"));
 
                     b.Property<int>("CreatedBy")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("ExpiryDate")
                         .HasColumnType("datetime2");
 
                     b.Property<bool>("IsActive")
@@ -552,66 +498,23 @@ namespace IMS.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
-                    b.Property<bool>("IsSoldOut")
-                        .HasColumnType("bit");
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
-                    b.Property<string>("LotNumber")
-                        .HasColumnType("nvarchar(max)");
+                    b.HasKey("ProductAttributeId");
 
-                    b.Property<decimal>("PricePerKg")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("PricePerSack25")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("PricePerSack50")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("PricePerTon")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int>("ProductId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ProductionDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("PurchaseId")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("QuantityInKg")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("QuantityInSacks25")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("QuantityInSacks50")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("QuantityInTons")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int>("WarehouseId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ProductId");
-
-                    b.HasIndex("PurchaseId");
-
-                    b.HasIndex("WarehouseId");
-
-                    b.ToTable("ProductStocks");
+                    b.ToTable("ProductAttributes");
                 });
 
-            modelBuilder.Entity("IMS.Models.ProductUnit", b =>
+            modelBuilder.Entity("IMS.Models.ProductAttributeValue", b =>
                 {
-                    b.Property<int>("ProductUnitId")
+                    b.Property<int>("ProductAttributeValueId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProductUnitId"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProductAttributeValueId"));
 
                     b.Property<int>("CreatedBy")
                         .HasColumnType("int");
@@ -619,16 +522,48 @@ namespace IMS.Migrations
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<decimal?>("CustomConversionFactor")
-                        .HasColumnType("decimal(18,6)");
-
-                    b.Property<int>("DisplayOrder")
-                        .HasColumnType("int");
-
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
-                    b.Property<bool>("IsDefault")
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ProductAttributeId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("ProductAttributeValueId");
+
+                    b.HasIndex("ProductAttributeId");
+
+                    b.ToTable("ProductAttributeValues");
+                });
+
+            modelBuilder.Entity("IMS.Models.ProductVariant", b =>
+                {
+                    b.Property<int>("ProductVariantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProductVariantId"));
+
+                    b.Property<string>("Barcode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("BarcodeImagePath")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsDeleted")
@@ -637,19 +572,36 @@ namespace IMS.Migrations
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
-                    b.Property<int>("UnitConversionId")
+                    b.Property<decimal>("PurchasePrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("QRCodeImagePath")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ReorderLevel")
                         .HasColumnType("int");
 
-                    b.Property<int>("UsageContext")
-                        .HasColumnType("int");
+                    b.Property<decimal>("SellingPrice")
+                        .HasColumnType("decimal(18,2)");
 
-                    b.HasKey("ProductUnitId");
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("VariantName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("ProductVariantId");
 
                     b.HasIndex("ProductId");
 
-                    b.HasIndex("UnitConversionId");
+                    b.HasIndex("Sku")
+                        .IsUnique();
 
-                    b.ToTable("ProductUnits");
+                    b.ToTable("ProductVariants");
                 });
 
             modelBuilder.Entity("IMS.Models.PurchaseTransaction", b =>
@@ -682,9 +634,6 @@ namespace IMS.Migrations
                     b.Property<decimal>("PaidAmount")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<int?>("ProductId")
-                        .HasColumnType("int");
-
                     b.Property<string>("PurchaseCode")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -716,11 +665,64 @@ namespace IMS.Migrations
 
                     b.HasKey("PurchaseId");
 
-                    b.HasIndex("ProductId");
-
                     b.HasIndex("VendorId");
 
                     b.ToTable("PurchaseTransactions");
+                });
+
+            modelBuilder.Entity("IMS.Models.RepackOperation", b =>
+                {
+                    b.Property<int>("RepackOperationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RepackOperationId"));
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FromBatchId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FromQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("OperationDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PackConversionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ToBatchId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ToQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WarehouseId")
+                        .HasColumnType("int");
+
+                    b.HasKey("RepackOperationId");
+
+                    b.HasIndex("FromBatchId");
+
+                    b.HasIndex("PackConversionId");
+
+                    b.HasIndex("ToBatchId");
+
+                    b.HasIndex("WarehouseId");
+
+                    b.ToTable("RepackOperations");
                 });
 
             modelBuilder.Entity("IMS.Models.SaleTransaction", b =>
@@ -763,12 +765,6 @@ namespace IMS.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<int?>("ProductId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("ProductStockId")
-                        .HasColumnType("int");
-
                     b.Property<bool>("ReceiptPrinted")
                         .HasColumnType("bit");
 
@@ -793,10 +789,6 @@ namespace IMS.Migrations
 
                     b.HasIndex("CustomerId");
 
-                    b.HasIndex("ProductId");
-
-                    b.HasIndex("ProductStockId");
-
                     b.ToTable("SaleTransactions");
                 });
 
@@ -807,6 +799,9 @@ namespace IMS.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TransactionItemId"));
+
+                    b.Property<int?>("BatchId")
+                        .HasColumnType("int");
 
                     b.Property<int>("CreatedBy")
                         .HasColumnType("int");
@@ -821,38 +816,16 @@ namespace IMS.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
-                    b.Property<bool>("IsLooseSack")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("LotNumber")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<int>("ProductId")
+                    b.Property<int>("ProductVariantId")
                         .HasColumnType("int");
 
                     b.Property<int?>("PurchaseTransactionPurchaseId")
                         .HasColumnType("int");
 
-                    b.Property<decimal>("Quantity")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("QuantityInKg")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("QuantityInSacks25")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("QuantityInSacks50")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("QuantityInTons")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int?>("SaleTransactionSaleId")
+                    b.Property<int>("Quantity")
                         .HasColumnType("int");
 
-                    b.Property<int>("SelectedUnit")
+                    b.Property<int?>("SaleTransactionSaleId")
                         .HasColumnType("int");
 
                     b.Property<int>("TransactionId")
@@ -862,19 +835,7 @@ namespace IMS.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("UnitConversionId")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("UnitPricePerKg")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("UnitPricePerSack25")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("UnitPricePerSack50")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("UnitPricePerTon")
+                    b.Property<decimal>("UnitPrice")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("WarehouseId")
@@ -882,41 +843,26 @@ namespace IMS.Migrations
 
                     b.HasKey("TransactionItemId");
 
-                    b.HasIndex("ProductId");
+                    b.HasIndex("BatchId");
+
+                    b.HasIndex("ProductVariantId");
 
                     b.HasIndex("PurchaseTransactionPurchaseId");
 
                     b.HasIndex("SaleTransactionSaleId");
-
-                    b.HasIndex("UnitConversionId");
 
                     b.HasIndex("WarehouseId");
 
                     b.ToTable("TransactionItems");
                 });
 
-            modelBuilder.Entity("IMS.Models.UnitConversion", b =>
+            modelBuilder.Entity("IMS.Models.VariantAttributeValue", b =>
                 {
-                    b.Property<int>("UnitConversionId")
+                    b.Property<int>("VariantAttributeValueId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UnitConversionId"));
-
-                    b.Property<bool>("CanBuy")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("CanProduce")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("CanSell")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("CanStore")
-                        .HasColumnType("bit");
-
-                    b.Property<decimal>("ConversionToKg")
-                        .HasColumnType("decimal(18,2)");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("VariantAttributeValueId"));
 
                     b.Property<int>("CreatedBy")
                         .HasColumnType("int");
@@ -924,32 +870,22 @@ namespace IMS.Migrations
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("Description")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
-                    b.Property<string>("UnitName")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<string>("UnitSymbol")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
-
-                    b.Property<int>("UnitType")
+                    b.Property<int>("ProductAttributeValueId")
                         .HasColumnType("int");
 
-                    b.HasKey("UnitConversionId");
+                    b.Property<int>("ProductVariantId")
+                        .HasColumnType("int");
 
-                    b.ToTable("UnitConversions");
+                    b.HasKey("VariantAttributeValueId");
+
+                    b.HasIndex("ProductAttributeValueId");
+
+                    b.HasIndex("ProductVariantId");
+
+                    b.ToTable("VariantAttributeValues");
                 });
 
             modelBuilder.Entity("IMS.Models.Vendor", b =>
@@ -1263,58 +1199,86 @@ namespace IMS.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("IMS.Models.Batch", b =>
+                {
+                    b.HasOne("IMS.Models.ProductVariant", "ProductVariant")
+                        .WithMany("Batches")
+                        .HasForeignKey("ProductVariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ProductVariant");
+                });
+
             modelBuilder.Entity("IMS.Models.Inventory", b =>
                 {
-                    b.HasOne("IMS.Models.Product", "Product")
-                        .WithMany()
-                        .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                    b.HasOne("IMS.Models.Batch", "Batch")
+                        .WithMany("Inventories")
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IMS.Models.ProductVariant", "ProductVariant")
+                        .WithMany("Inventories")
+                        .HasForeignKey("ProductVariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("IMS.Models.Warehouse", "Warehouse")
-                        .WithMany()
+                        .WithMany("Inventories")
                         .HasForeignKey("WarehouseId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Product");
+                    b.Navigation("Batch");
+
+                    b.Navigation("ProductVariant");
 
                     b.Navigation("Warehouse");
                 });
 
             modelBuilder.Entity("IMS.Models.InventoryAdjustment", b =>
                 {
-                    b.HasOne("IMS.Models.Inventory", "Inventory")
+                    b.HasOne("IMS.Models.Batch", "Batch")
                         .WithMany()
-                        .HasForeignKey("InventoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("IMS.Models.LooseSack", "NewLooseSack")
+                    b.HasOne("IMS.Models.ProductVariant", "ProductVariant")
                         .WithMany()
-                        .HasForeignKey("NewLooseSackId");
+                        .HasForeignKey("ProductVariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
-                    b.HasOne("IMS.Models.Warehouse", "TargetWarehouse")
+                    b.HasOne("IMS.Models.Warehouse", "Warehouse")
                         .WithMany()
-                        .HasForeignKey("TargetWarehouseId");
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
-                    b.Navigation("Inventory");
+                    b.Navigation("Batch");
 
-                    b.Navigation("NewLooseSack");
+                    b.Navigation("ProductVariant");
 
-                    b.Navigation("TargetWarehouse");
+                    b.Navigation("Warehouse");
                 });
 
             modelBuilder.Entity("IMS.Models.InventoryTransaction", b =>
                 {
+                    b.HasOne("IMS.Models.Batch", "Batch")
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IMS.Models.Inventory", null)
                         .WithMany("InventoryTransactions")
                         .HasForeignKey("InventoryId");
 
-                    b.HasOne("IMS.Models.Product", "Product")
+                    b.HasOne("IMS.Models.ProductVariant", "ProductVariant")
                         .WithMany()
-                        .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("ProductVariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("IMS.Models.PurchaseTransaction", "PurchaseTransaction")
@@ -1331,7 +1295,9 @@ namespace IMS.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Product");
+                    b.Navigation("Batch");
+
+                    b.Navigation("ProductVariant");
 
                     b.Navigation("PurchaseTransaction");
 
@@ -1351,23 +1317,31 @@ namespace IMS.Migrations
                     b.Navigation("JournalEntry");
                 });
 
-            modelBuilder.Entity("IMS.Models.LooseSack", b =>
+            modelBuilder.Entity("IMS.Models.PackConversion", b =>
                 {
-                    b.HasOne("IMS.Models.Product", "Product")
+                    b.HasOne("IMS.Models.ProductVariant", "FromVariant")
                         .WithMany()
+                        .HasForeignKey("FromVariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IMS.Models.Product", "Product")
+                        .WithMany("PackConversions")
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("IMS.Models.Warehouse", "Warehouse")
+                    b.HasOne("IMS.Models.ProductVariant", "ToVariant")
                         .WithMany()
-                        .HasForeignKey("WarehouseId")
+                        .HasForeignKey("ToVariantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("FromVariant");
+
                     b.Navigation("Product");
 
-                    b.Navigation("Warehouse");
+                    b.Navigation("ToVariant");
                 });
 
             modelBuilder.Entity("IMS.Models.Product", b =>
@@ -1378,65 +1352,33 @@ namespace IMS.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("IMS.Models.Warehouse", null)
-                        .WithMany("Products")
-                        .HasForeignKey("WarehouseId");
-
                     b.Navigation("Vendor");
                 });
 
-            modelBuilder.Entity("IMS.Models.ProductStock", b =>
+            modelBuilder.Entity("IMS.Models.ProductAttributeValue", b =>
                 {
-                    b.HasOne("IMS.Models.Product", "Product")
-                        .WithMany()
-                        .HasForeignKey("ProductId")
+                    b.HasOne("IMS.Models.ProductAttribute", "Attribute")
+                        .WithMany("Values")
+                        .HasForeignKey("ProductAttributeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("IMS.Models.PurchaseTransaction", "Purchase")
-                        .WithMany()
-                        .HasForeignKey("PurchaseId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("IMS.Models.Warehouse", "Warehouse")
-                        .WithMany()
-                        .HasForeignKey("WarehouseId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Product");
-
-                    b.Navigation("Purchase");
-
-                    b.Navigation("Warehouse");
+                    b.Navigation("Attribute");
                 });
 
-            modelBuilder.Entity("IMS.Models.ProductUnit", b =>
+            modelBuilder.Entity("IMS.Models.ProductVariant", b =>
                 {
                     b.HasOne("IMS.Models.Product", "Product")
-                        .WithMany("ProductUnits")
+                        .WithMany("Variants")
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("IMS.Models.UnitConversion", "UnitConversion")
-                        .WithMany("ProductUnits")
-                        .HasForeignKey("UnitConversionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.Navigation("Product");
-
-                    b.Navigation("UnitConversion");
                 });
 
             modelBuilder.Entity("IMS.Models.PurchaseTransaction", b =>
                 {
-                    b.HasOne("IMS.Models.Product", null)
-                        .WithMany("Purchases")
-                        .HasForeignKey("ProductId");
-
                     b.HasOne("IMS.Models.Vendor", "Vendor")
                         .WithMany("Purchases")
                         .HasForeignKey("VendorId")
@@ -1444,6 +1386,41 @@ namespace IMS.Migrations
                         .IsRequired();
 
                     b.Navigation("Vendor");
+                });
+
+            modelBuilder.Entity("IMS.Models.RepackOperation", b =>
+                {
+                    b.HasOne("IMS.Models.Batch", "FromBatch")
+                        .WithMany()
+                        .HasForeignKey("FromBatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IMS.Models.PackConversion", "PackConversion")
+                        .WithMany()
+                        .HasForeignKey("PackConversionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IMS.Models.Batch", "ToBatch")
+                        .WithMany()
+                        .HasForeignKey("ToBatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IMS.Models.Warehouse", "Warehouse")
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FromBatch");
+
+                    b.Navigation("PackConversion");
+
+                    b.Navigation("ToBatch");
+
+                    b.Navigation("Warehouse");
                 });
 
             modelBuilder.Entity("IMS.Models.SaleTransaction", b =>
@@ -1454,23 +1431,20 @@ namespace IMS.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("IMS.Models.Product", null)
-                        .WithMany("Sales")
-                        .HasForeignKey("ProductId");
-
-                    b.HasOne("IMS.Models.ProductStock", null)
-                        .WithMany("SaleTransactions")
-                        .HasForeignKey("ProductStockId");
-
                     b.Navigation("Customer");
                 });
 
             modelBuilder.Entity("IMS.Models.TransactionItem", b =>
                 {
-                    b.HasOne("IMS.Models.Product", "Product")
+                    b.HasOne("IMS.Models.Batch", "Batch")
                         .WithMany()
-                        .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IMS.Models.ProductVariant", "ProductVariant")
+                        .WithMany()
+                        .HasForeignKey("ProductVariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("IMS.Models.PurchaseTransaction", null)
@@ -1481,23 +1455,36 @@ namespace IMS.Migrations
                         .WithMany("TransactionItems")
                         .HasForeignKey("SaleTransactionSaleId");
 
-                    b.HasOne("IMS.Models.UnitConversion", "UnitConversion")
-                        .WithMany()
-                        .HasForeignKey("UnitConversionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("IMS.Models.Warehouse", "Warehouse")
                         .WithMany()
                         .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Batch");
+
+                    b.Navigation("ProductVariant");
+
+                    b.Navigation("Warehouse");
+                });
+
+            modelBuilder.Entity("IMS.Models.VariantAttributeValue", b =>
+                {
+                    b.HasOne("IMS.Models.ProductAttributeValue", "AttributeValue")
+                        .WithMany("VariantAttributeValues")
+                        .HasForeignKey("ProductAttributeValueId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IMS.Models.ProductVariant", "ProductVariant")
+                        .WithMany("AttributeValues")
+                        .HasForeignKey("ProductVariantId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Product");
+                    b.Navigation("AttributeValue");
 
-                    b.Navigation("UnitConversion");
-
-                    b.Navigation("Warehouse");
+                    b.Navigation("ProductVariant");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -1551,6 +1538,11 @@ namespace IMS.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("IMS.Models.Batch", b =>
+                {
+                    b.Navigation("Inventories");
+                });
+
             modelBuilder.Entity("IMS.Models.Customer", b =>
                 {
                     b.Navigation("Sales");
@@ -1568,16 +1560,28 @@ namespace IMS.Migrations
 
             modelBuilder.Entity("IMS.Models.Product", b =>
                 {
-                    b.Navigation("ProductUnits");
+                    b.Navigation("PackConversions");
 
-                    b.Navigation("Purchases");
-
-                    b.Navigation("Sales");
+                    b.Navigation("Variants");
                 });
 
-            modelBuilder.Entity("IMS.Models.ProductStock", b =>
+            modelBuilder.Entity("IMS.Models.ProductAttribute", b =>
                 {
-                    b.Navigation("SaleTransactions");
+                    b.Navigation("Values");
+                });
+
+            modelBuilder.Entity("IMS.Models.ProductAttributeValue", b =>
+                {
+                    b.Navigation("VariantAttributeValues");
+                });
+
+            modelBuilder.Entity("IMS.Models.ProductVariant", b =>
+                {
+                    b.Navigation("AttributeValues");
+
+                    b.Navigation("Batches");
+
+                    b.Navigation("Inventories");
                 });
 
             modelBuilder.Entity("IMS.Models.PurchaseTransaction", b =>
@@ -1594,11 +1598,6 @@ namespace IMS.Migrations
                     b.Navigation("TransactionItems");
                 });
 
-            modelBuilder.Entity("IMS.Models.UnitConversion", b =>
-                {
-                    b.Navigation("ProductUnits");
-                });
-
             modelBuilder.Entity("IMS.Models.Vendor", b =>
                 {
                     b.Navigation("Products");
@@ -1608,7 +1607,7 @@ namespace IMS.Migrations
 
             modelBuilder.Entity("IMS.Models.Warehouse", b =>
                 {
-                    b.Navigation("Products");
+                    b.Navigation("Inventories");
                 });
 #pragma warning restore 612, 618
         }

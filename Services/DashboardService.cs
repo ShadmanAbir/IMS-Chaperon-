@@ -1,7 +1,5 @@
-using AutoMapper;
 using IMS.Data;
 using IMS.Models;
-using IMS.ViewModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace IMS.Services
@@ -9,50 +7,29 @@ namespace IMS.Services
     public class DashboardService
     {
         private readonly ApplicationDbContext _context;
-        private readonly IMapper _mapper;
 
-        public DashboardService(ApplicationDbContext context, IMapper mapper)
+        public DashboardService(ApplicationDbContext context)
         {
             _context = context;
-            _mapper = mapper;
         }
 
         public async Task<DashboardViewModel> GetDashboardDataAsync()
         {
             var dashboard = new DashboardViewModel
             {
-                CustomerCount = await GetCustomerCountAsync(),
-                VendorCount = await GetVendorCountAsync(),
-                ProductCount = await GetProductCountAsync(),
-                WarehouseCount = await GetWarehouseCountAsync(),
+                CustomerCount = await _context.Customers.CountAsync(c => !c.IsDeleted),
+                VendorCount = await _context.Vendors.CountAsync(v => !v.IsDeleted),
+                ProductCount = await _context.Products.CountAsync(p => p.IsActive && !p.IsDeleted),
+                VariantCount = await _context.ProductVariants.CountAsync(v => v.IsActive && !v.IsDeleted),
+                WarehouseCount = await _context.Warehouses.CountAsync(w => w.IsActive),
                 RecentTransactions = await GetRecentTransactionsAsync(),
                 InventorySummary = await GetInventorySummaryAsync(),
                 TopProducts = await GetTopProductsByValueAsync(),
-                LowStockItems = await GetLowStockItemsAsync(),
                 InventoryItems = await GetInventoryItemsAsync()
             };
 
+            dashboard.LowStockItems = dashboard.InventorySummary.LowStockCount;
             return dashboard;
-        }
-
-        private async Task<int> GetCustomerCountAsync()
-        {
-            return await _context.Customers.CountAsync(c => !c.IsDeleted);
-        }
-
-        private async Task<int> GetVendorCountAsync()
-        {
-            return await _context.Vendors.CountAsync(v => !v.IsDeleted);
-        }
-
-        private async Task<int> GetProductCountAsync()
-        {
-            return await _context.Products.CountAsync(p => p.IsActive);
-        }
-
-        private async Task<int> GetWarehouseCountAsync()
-        {
-            return await _context.Warehouses.CountAsync(w => w.IsActive);
         }
 
         private async Task<List<RecentTransactionViewModel>> GetRecentTransactionsAsync()
@@ -108,49 +85,62 @@ namespace IMS.Services
 
         private async Task<InventorySummaryViewModel> GetInventorySummaryAsync()
         {
-            var inventories = await _context.Inventories
-                .Include(i => i.Product)
-                .Where(i => i.IsActive)
-                .ToListAsync();
+            var today = DateTime.Today;
+            var in30Days = today.AddDays(30);
+            var in90Days = today.AddDays(90);
 
-            decimal totalValue = 0;
-            int lowStockCount = 0;
+            // Stock value at variant selling price
+            var totalValue = await _context.Inventories
+                .Where(i => i.IsActive && !i.IsDeleted)
+                .SumAsync(i => (decimal?)(i.Quantity * i.ProductVariant.SellingPrice)) ?? 0;
 
-            foreach (var inventory in inventories)
-            {
-                // Calculate approximate value (using price per kg if available)
-                decimal itemValue = inventory.QuantityInKg * (inventory.PricePerKg > 0 ? inventory.PricePerKg : 50); // Default $50/kg if no price
-                totalValue += itemValue;
+            var totalPieces = await _context.Inventories
+                .Where(i => i.IsActive && !i.IsDeleted)
+                .SumAsync(i => (int?)i.Quantity) ?? 0;
 
-                // Check for low stock (less than 100kg)
-                if (inventory.QuantityInKg < 100)
-                {
-                    lowStockCount++;
-                }
-            }
+            // Variants at or below their reorder level
+            var lowStockCount = await _context.ProductVariants
+                .Where(v => v.IsActive && !v.IsDeleted)
+                .CountAsync(v => v.Inventories.Where(i => i.IsActive && !i.IsDeleted).Sum(i => (int?)i.Quantity) <= v.ReorderLevel);
+
+            // Expiry widgets (pieces still in stock)
+            var expiredCount = await _context.Inventories
+                .CountAsync(i => i.IsActive && !i.IsDeleted && i.Quantity > 0
+                                 && i.Batch.ExpiryDate != null && i.Batch.ExpiryDate < today);
+
+            var expiring30Count = await _context.Inventories
+                .CountAsync(i => i.IsActive && !i.IsDeleted && i.Quantity > 0
+                                 && i.Batch.ExpiryDate != null && i.Batch.ExpiryDate >= today && i.Batch.ExpiryDate <= in30Days);
+
+            var expiring90Count = await _context.Inventories
+                .CountAsync(i => i.IsActive && !i.IsDeleted && i.Quantity > 0
+                                 && i.Batch.ExpiryDate != null && i.Batch.ExpiryDate >= today && i.Batch.ExpiryDate <= in90Days);
 
             return new InventorySummaryViewModel
             {
                 TotalInventoryValue = totalValue,
-                LowStockCount = lowStockCount
+                TotalPieces = totalPieces,
+                LowStockCount = lowStockCount,
+                ExpiredCount = expiredCount,
+                ExpiringIn30DaysCount = expiring30Count,
+                ExpiringIn90DaysCount = expiring90Count
             };
         }
 
         private async Task<List<TopProductViewModel>> GetTopProductsByValueAsync()
         {
             var inventories = await _context.Inventories
-                .Include(i => i.Product)
-                .Include(i => i.Warehouse)
-                .Where(i => i.IsActive)
+                .Include(i => i.ProductVariant).ThenInclude(v => v.Product)
+                .Where(i => i.IsActive && !i.IsDeleted)
                 .ToListAsync();
 
             var productValues = inventories
-                .GroupBy(i => new { i.ProductId, i.Product.Name })
+                .GroupBy(i => new { i.ProductVariant.ProductId, i.ProductVariant.Product.Name })
                 .Select(g => new TopProductViewModel
                 {
                     ProductName = g.Key.Name,
-                    TotalValue = g.Sum(i => i.QuantityInKg * (i.PricePerKg > 0 ? i.PricePerKg : 50)),
-                    TotalQuantity = g.Sum(i => i.QuantityInKg),
+                    TotalValue = g.Sum(i => i.Quantity * i.ProductVariant.SellingPrice),
+                    TotalQuantity = g.Sum(i => i.Quantity),
                     WarehouseCount = g.Select(i => i.WarehouseId).Distinct().Count()
                 })
                 .OrderByDescending(p => p.TotalValue)
@@ -160,35 +150,34 @@ namespace IMS.Services
             return productValues;
         }
 
-        private async Task<int> GetLowStockItemsAsync()
-        {
-            return await _context.Inventories
-                .CountAsync(i => i.IsActive && i.QuantityInKg < 100);
-        }
-
         private async Task<List<InventoryItemViewModel>> GetInventoryItemsAsync()
         {
+            var today = DateTime.Today;
             var inventories = await _context.Inventories
-                .Include(i => i.Product)
+                .Include(i => i.ProductVariant).ThenInclude(v => v.Product)
                 .Include(i => i.Warehouse)
+                .Include(i => i.Batch)
                 .Where(i => i.IsActive && !i.IsDeleted)
+                .OrderBy(i => i.Batch.ExpiryDate == null)
+                .ThenBy(i => i.Batch.ExpiryDate)
                 .ToListAsync();
 
-            var inventoryItems = inventories.Select(i => new InventoryItemViewModel
+            return inventories.Select(i => new InventoryItemViewModel
             {
-                ProductName = i.Product?.Name ?? "Unknown Product",
+                ProductName = i.ProductVariant.Product?.Name ?? "Unknown Product",
+                VariantName = i.ProductVariant.VariantName,
+                Sku = i.ProductVariant.Sku,
                 WarehouseName = i.Warehouse?.Name ?? "Unknown Warehouse",
-                LotNumber = i.LotNumber ?? "N/A",
-                QuantityInKg = i.QuantityInKg,
-                QuantityInSacks25 = i.QuantityInSacks25,
-                QuantityInSacks50 = i.QuantityInSacks50,
-                QuantityInTons = i.QuantityInTons,
-                LooseSacks = "0", // This would need to be calculated from LooseSack table
-                Value = i.QuantityInKg * (i.PricePerKg > 0 ? i.PricePerKg : 50),
-                Status = i.QuantityInKg < 100 ? "Low Stock" : "In Stock"
+                BatchNumber = i.Batch?.BatchNumber ?? "N/A",
+                ExpiryDate = i.Batch?.ExpiryDate,
+                Quantity = i.Quantity,
+                Value = i.Quantity * i.ProductVariant.SellingPrice,
+                Status = i.Batch?.ExpiryDate != null && i.Batch.ExpiryDate < today
+                    ? "Expired"
+                    : i.Batch?.ExpiryDate != null && i.Batch.ExpiryDate <= today.AddDays(30)
+                        ? "Expiring Soon"
+                        : i.Quantity <= i.ProductVariant.ReorderLevel ? "Low Stock" : "In Stock"
             }).ToList();
-
-            return inventoryItems;
         }
     }
 
@@ -197,6 +186,7 @@ namespace IMS.Services
         public int CustomerCount { get; set; }
         public int VendorCount { get; set; }
         public int ProductCount { get; set; }
+        public int VariantCount { get; set; }
         public int WarehouseCount { get; set; }
         public List<RecentTransactionViewModel> RecentTransactions { get; set; } = new();
         public InventorySummaryViewModel InventorySummary { get; set; } = new();
@@ -208,13 +198,12 @@ namespace IMS.Services
     public class InventoryItemViewModel
     {
         public string ProductName { get; set; } = string.Empty;
+        public string VariantName { get; set; } = string.Empty;
+        public string Sku { get; set; } = string.Empty;
         public string WarehouseName { get; set; } = string.Empty;
-        public string LotNumber { get; set; } = string.Empty;
-        public decimal QuantityInKg { get; set; }
-        public decimal QuantityInSacks25 { get; set; }
-        public decimal QuantityInSacks50 { get; set; }
-        public decimal QuantityInTons { get; set; }
-        public string LooseSacks { get; set; } = string.Empty;
+        public string BatchNumber { get; set; } = string.Empty;
+        public DateTime? ExpiryDate { get; set; }
+        public int Quantity { get; set; }
         public decimal Value { get; set; }
         public string Status { get; set; } = string.Empty;
     }
@@ -232,7 +221,11 @@ namespace IMS.Services
     public class InventorySummaryViewModel
     {
         public decimal TotalInventoryValue { get; set; }
+        public int TotalPieces { get; set; }
         public int LowStockCount { get; set; }
+        public int ExpiredCount { get; set; }
+        public int ExpiringIn30DaysCount { get; set; }
+        public int ExpiringIn90DaysCount { get; set; }
     }
 
     public class TopProductViewModel

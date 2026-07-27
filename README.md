@@ -1,6 +1,6 @@
 # IMS — Chaperon Inventory Management System
 
-A full-featured Inventory Management System built for a sack-based trading business (rice/grain style commodities sold in 25 kg / 50 kg sacks, tons, and loose KG). Designed and maintained by a solo developer with a focus on simple architecture, low file count, and minimal user hassle.
+A full-featured Inventory Management System built for a cosmetics business: products with attribute-based variants (size, shade, type), batch tracking with expiry dates, FEFO (first-expired-first-out) sales allocation, and pack conversion (repack 2 × 5ml into 1 × 10ml and back). Designed and maintained by a solo developer with a focus on simple architecture, low file count, and minimal user hassle.
 
 ## Tech Stack
 
@@ -53,19 +53,17 @@ An admin account is created automatically on first run:
 
 ### Seed Data
 
-- Unit conversions (KG, 25 kg sack, 50 kg sack, Ton) are seeded automatically at startup.
-- Demo/business data can be seeded by visiting `GET /seed` while the app is running (development helper).
+- Demo cosmetics data (attributes, products with variants, batches with staggered expiries, opening stock, a pack-conversion rule) can be seeded by visiting `GET /seed` while the app is running (development helper — it clears existing business data first).
 
 ## Project Structure
 
 ```
 Controllers/    MVC controllers (one per business area + BaseController)
-Models/         EF Core entities (Product, Inventory, Transactions, LooseSack, ...)
+Models/         EF Core entities (Product, ProductVariant, Batch, Inventory, PackConversion, ...)
 ViewModels/     Screen-facing models
-Services/       Business logic (GenericService, TransactionService, InventoryService, ...)
+Services/       Business logic (TransactionService, InventoryService, PackConversionService, ...)
 Data/           ApplicationDbContext + DatabaseSeeder
 Migrations/     EF Core migrations (single squashed InitialCreate)
-SeedData/       Unit conversion seed
 Views/          Razor views (Bootstrap 5 themed)
 wwwroot/        Static assets + generated product images/barcodes/QR codes
 ```
@@ -78,34 +76,37 @@ wwwroot/        Static assets + generated product images/barcodes/QR codes
 |---|---|
 | Master data CRUD | Customers, Vendors, Warehouses, Products |
 | Authentication | Identity login, auto-created admin, register button removed |
-| Purchase workflow | Multi-item purchases, per-item warehouse, other costs & discount |
-| Sale workflow | Multi-item sales, unit selection (sack/KG/ton), lot numbers |
-| Inventory tracking | Per product / per warehouse quantities (KG, sacks, tons) |
-| Loose sack handling | Open a sack, sell by KG, track remaining quantity |
-| Inventory adjustments | Damaged sack write-off, move remainder to loose sack, stock corrections |
-| Searchable dropdowns | Customers/vendors by name or phone, products by name, with debounce |
-| Price management | Purchase price history + admin-set suggested (market) price with 1.2× fallback |
+| Attribute catalog | Admin-defined attributes (Size, Shade, Type, ...) with values |
+| Product variants | Variants composed from attribute values, per-variant SKU/barcode/prices/reorder level |
+| Batch & expiry tracking | Batches created per purchase line, expiry stored and surfaced everywhere |
+| Purchase workflow | Multi-item purchases with variant, batch number & expiry per line |
+| Sale workflow | FEFO batch auto-allocation with per-line manual batch override |
+| Inventory tracking | Piece-based stock per variant / warehouse / batch, expiry badges |
+| Pack conversion (repack) | Rules like 2 × 5ml = 1 × 10ml, executable in both directions with audit trail |
+| Inventory adjustments | Damaged / expired / stock-correction adjustments on specific batches |
+| Searchable dropdowns | Customers/vendors by name or phone, variants by product + attribute values |
 | Customer/Vendor ledger | Transaction history, due / advance / balance on details pages |
 | Due & advance at POS | Live balance + due shown while creating purchases and sales |
-| Barcode & QR | Generated per product, printable barcode page |
+| Barcode & QR | Generated per variant, printable barcode page, barcode scan at POS |
 | Basic receipt | Simple HTML receipt (placeholder until the real receipt is sampled) |
-| Dashboards | Real-data dashboard with stats cards and Chart.js charts |
+| Dashboards | Piece-based stats plus expired / expiring 30d / expiring 90d widgets |
 | Responsive UI | Professional Bootstrap 5 theme, mobile/tablet friendly |
 
 ### 🚧 Planned / In Progress
 
 | Feature | Status | Notes |
 |---|---|---|
-| Warehouse capacity model | Deferred | Capacity stored as a simple unit until sack-based capacity rules are decided |
 | Automatic warehouse recommendation | Planned | Currently manual warehouse selection only |
 | Final receipt design | Waiting on input | Will be rebuilt from the client's actual paper receipt |
 | Roles & permissions | Planned | Single admin user for now |
 | Payment collection module | Planned | Standalone due-payment entry outside purchase/sale |
 | Reports & export | Planned | Date-range sales/purchase/stock reports, PDF/Excel export |
+| Expiry notifications | Planned | Proactive alerts before batches expire |
 | AutoMapper upgrade | Planned | v12.0.1 has a known advisory (NU1903); upgrade pending license review |
-| Nullable-warning cleanup | Planned | ~25 non-blocking compiler warnings to be addressed |
+| Nullable-warning cleanup | Planned | Non-blocking compiler warnings to be addressed |
 
 ## Development Notes
 
-- Migrations were squashed into a single `InitialCreate` (2026-02) — for a fresh database just run `dotnet ef database update`.
+- Migrations were squashed into a single `InitialCreate` (2026-07) — for a fresh database just run `dotnet ef database update`.
+- Sales consume stock FEFO: earliest expiry first, batches without expiry last; a specific batch can be chosen per sale line to override.
 - Barcode/QR generation uses `System.Drawing`, which is Windows-only (CA1416 warnings are expected; the app targets Windows hosting).

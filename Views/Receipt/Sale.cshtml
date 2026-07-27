@@ -235,7 +235,7 @@
                 <tr>
                     <th>Item</th>
                     <th>Warehouse</th>
-                    <th>Unit</th>
+                    <th>Batch</th>
                     <th>Quantity</th>
                     <th>Unit Price</th>
                     <th>Total</th>
@@ -245,9 +245,9 @@
                 @foreach (var item in Model.TransactionItems)
                 {
                     <tr>
-                        <td>@item.Product?.Name</td>
+                        <td>@item.ProductVariant?.Product?.Name - @item.ProductVariant?.VariantName</td>
                         <td>@item.Warehouse?.Name</td>
-                        <td>@item.UnitConversion?.UnitName</td>
+                        <td>@item.Batch?.BatchNumber</td>
                         <td>@item.Quantity</td>
                         <td>@item.UnitPrice.ToString("C")</td>
                         <td>@item.SubTotal.ToString("C")</td>

@@ -23,15 +23,18 @@ namespace IMS.ViewModels
 
     public class PurchaseItemViewModel
     {
-        public int ProductId { get; set; }
-        public string ProductName { get; set; } = string.Empty;
-        public int UnitConversionId { get; set; }
-        public string UnitName { get; set; } = string.Empty;
+        public int ProductVariantId { get; set; }
+        public string VariantName { get; set; } = string.Empty; // "Product - variant" for display
         public int WarehouseId { get; set; }
         public string WarehouseName { get; set; } = string.Empty;
-        public decimal Quantity { get; set; }
+        public int Quantity { get; set; } // Pieces
         public decimal UnitPrice { get; set; }
-        public string? LotNumber { get; set; }
+
+        // Batch info for this purchase line
+        public string BatchNumber { get; set; } = string.Empty;
+        public DateTime? ExpiryDate { get; set; }
+        public DateTime? ManufactureDate { get; set; }
+
         public decimal SubTotal => Quantity * UnitPrice;
     }
 

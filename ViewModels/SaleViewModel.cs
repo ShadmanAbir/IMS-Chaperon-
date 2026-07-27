@@ -27,18 +27,20 @@ namespace IMS.ViewModels
 
     public class SaleItemViewModel
     {
-        public int ProductId { get; set; }
-        public string ProductName { get; set; } = string.Empty;
-        public int UnitConversionId { get; set; }
-        public string UnitName { get; set; } = string.Empty;
+        public int ProductVariantId { get; set; }
+        public string VariantName { get; set; } = string.Empty; // "Product - variant" for display
         public int WarehouseId { get; set; }
         public string WarehouseName { get; set; } = string.Empty;
-        public decimal Quantity { get; set; }
+
+        // Null = auto-allocate FEFO (earliest expiry first); set = manual batch override
+        public int? BatchId { get; set; }
+        public string? BatchNumber { get; set; }
+        public DateTime? ExpiryDate { get; set; }
+
+        public int Quantity { get; set; } // Pieces
         public decimal UnitPrice { get; set; }
         public decimal PurchasePrice { get; set; } // For display only
-        public decimal SuggestedPrice { get; set; } // For display only
         public decimal SubTotal => Quantity * UnitPrice;
-        public bool IsLooseSack { get; set; } // For KG sales from sacks
     }
 
     public enum SaleStatus

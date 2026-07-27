@@ -187,9 +187,10 @@ namespace IMS.Services
         {
             return await _context.SaleTransactions
                 .Include(s => s.TransactionItems)
-                    .ThenInclude(ti => ti.Product)
+                    .ThenInclude(ti => ti.ProductVariant)
+                        .ThenInclude(v => v.Product)
                 .Include(s => s.TransactionItems)
-                    .ThenInclude(ti => ti.UnitConversion)
+                    .ThenInclude(ti => ti.Batch)
                 .Where(s => s.CustomerId == customerId)
                 .OrderByDescending(s => s.SaleDate)
                 .ToListAsync();
@@ -206,9 +207,10 @@ namespace IMS.Services
         {
             return await _context.PurchaseTransactions
                 .Include(p => p.TransactionItems)
-                    .ThenInclude(ti => ti.Product)
+                    .ThenInclude(ti => ti.ProductVariant)
+                        .ThenInclude(v => v.Product)
                 .Include(p => p.TransactionItems)
-                    .ThenInclude(ti => ti.UnitConversion)
+                    .ThenInclude(ti => ti.Batch)
                 .Where(p => p.VendorId == vendorId)
                 .OrderByDescending(p => p.PurchaseDate)
                 .ToListAsync();

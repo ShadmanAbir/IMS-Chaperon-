@@ -1,0 +1,131 @@
+@model IMS.ViewModels.PackConversionViewModel
+@{
+    ViewData["Title"] = "New Conversion Rule";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-exchange-alt me-2"></i>New Conversion Rule</h2>
+    <a asp-action="Index" class="btn btn-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+</div>
+
+<div class="row">
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-body">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="ProductId" class="form-label">Product</label>
+                        <select asp-for="ProductId" class="form-select" asp-items="@(ViewBag.Products as List<SelectListItem>)" id="productSelect">
+                            <option value="">-- Select Product --</option>
+                        </select>
+                        <span asp-validation-for="ProductId" class="text-danger"></span>
+                    </div>
+
+                    <div class="row align-items-end">
+                        <div class="col-md-3">
+                            <label asp-for="FromQuantity" class="form-label">From Qty</label>
+                            <input asp-for="FromQuantity" type="number" min="1" class="form-control" />
+                        </div>
+                        <div class="col-md-9">
+                            <label asp-for="FromVariantId" class="form-label">From Variant</label>
+                            <select asp-for="FromVariantId" class="form-select variant-select" id="fromVariantSelect">
+                                <option value="">-- Select Variant --</option>
+                            </select>
+                            <span asp-validation-for="FromVariantId" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="text-center my-2 text-muted"><i class="fas fa-equals"></i></div>
+
+                    <div class="row align-items-end mb-3">
+                        <div class="col-md-3">
+                            <label asp-for="ToQuantity" class="form-label">To Qty</label>
+                            <input asp-for="ToQuantity" type="number" min="1" class="form-control" />
+                        </div>
+                        <div class="col-md-9">
+                            <label asp-for="ToVariantId" class="form-label">To Variant</label>
+                            <select asp-for="ToVariantId" class="form-select variant-select" id="toVariantSelect">
+                                <option value="">-- Select Variant --</option>
+                            </select>
+                            <span asp-validation-for="ToVariantId" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-light border" id="rulePreview" style="display:none;">
+                        <i class="fas fa-info-circle me-1"></i><span id="rulePreviewText"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Save Rule</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-header"><strong>How it works</strong></div>
+            <div class="card-body">
+                <p class="mb-2">A rule defines how packs of one variant convert into another, e.g.:</p>
+                <p><code>2 x 5ml = 1 x 10ml</code></p>
+                <p class="mb-0 text-muted">One rule works in <strong>both directions</strong>: you can merge 5ml packs into 10ml, or split a 10ml pack back into 5ml packs, from the Repack page.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const productSelect = document.getElementById('productSelect');
+            const fromSelect = document.getElementById('fromVariantSelect');
+            const toSelect = document.getElementById('toVariantSelect');
+            const selectedFrom = '@Model.FromVariantId';
+            const selectedTo = '@Model.ToVariantId';
+
+            function loadVariants(preselect) {
+                const productId = productSelect.value;
+                fromSelect.innerHTML = '<option value="">-- Select Variant --</option>';
+                toSelect.innerHTML = '<option value="">-- Select Variant --</option>';
+                if (!productId) return;
+                fetch('@Url.Action("GetVariants")?productId=' + productId)
+                    .then(r => r.json())
+                    .then(variants => {
+                        variants.forEach(v => {
+                            const text = v.name + ' (' + v.sku + ')';
+                            fromSelect.add(new Option(text, v.id));
+                            toSelect.add(new Option(text, v.id));
+                        });
+                        if (preselect) {
+                            if (selectedFrom !== '0') fromSelect.value = selectedFrom;
+                            if (selectedTo !== '0') toSelect.value = selectedTo;
+                        }
+                        updatePreview();
+                    });
+            }
+
+            function updatePreview() {
+                const fromQty = document.getElementById('FromQuantity').value;
+                const toQty = document.getElementById('ToQuantity').value;
+                const fromText = fromSelect.options[fromSelect.selectedIndex]?.text;
+                const toText = toSelect.options[toSelect.selectedIndex]?.text;
+                const preview = document.getElementById('rulePreview');
+                if (fromSelect.value && toSelect.value) {
+                    document.getElementById('rulePreviewText').textContent =
+                        fromQty + ' x ' + fromText + '  =  ' + toQty + ' x ' + toText;
+                    preview.style.display = 'block';
+                } else {
+                    preview.style.display = 'none';
+                }
+            }
+
+            productSelect.addEventListener('change', () => loadVariants(false));
+            [fromSelect, toSelect, document.getElementById('FromQuantity'), document.getElementById('ToQuantity')]
+                .forEach(el => el.addEventListener('change', updatePreview));
+
+            if (productSelect.value) loadVariants(true);
+        })();
+    </script>
+}

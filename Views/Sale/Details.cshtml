@@ -67,11 +67,12 @@
                 <table class="table table-striped">
                     <thead>
                         <tr>
-                            <th>Product</th>
-                            <th>Unit</th>
+                            <th>Variant</th>
+                            <th>Warehouse</th>
+                            <th>Batch</th>
+                            <th>Expiry</th>
                             <th>Quantity</th>
                             <th>Unit Price</th>
-                            <th>Loose Sack</th>
                             <th>Sub Total</th>
                         </tr>
                     </thead>
@@ -79,18 +80,28 @@
                         @foreach (var item in Model.SaleItems)
                         {
                             <tr>
-                                <td>@item.ProductName</td>
-                                <td>@item.UnitName</td>
+                                <td>@item.VariantName</td>
+                                <td>@item.WarehouseName</td>
+                                <td><code>@item.BatchNumber</code></td>
+                                <td>
+                                    @if (item.ExpiryDate.HasValue)
+                                    {
+                                        <span class="@(item.ExpiryDate.Value.Date < DateTime.Today ? "text-danger" : "")">@item.ExpiryDate.Value.ToString("yyyy-MM-dd")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
                                 <td>@item.Quantity</td>
                                 <td>@item.UnitPrice.ToString("C")</td>
-                                <td>@(item.IsLooseSack ? "Yes" : "No")</td>
                                 <td>@item.SubTotal.ToString("C")</td>
                             </tr>
                         }
                     </tbody>
                     <tfoot>
                         <tr>
-                            <th colspan="5" class="text-end">Total:</th>
+                            <th colspan="6" class="text-end">Total:</th>
                             <th>@Model.TotalAmount.ToString("C")</th>
                         </tr>
                     </tfoot>

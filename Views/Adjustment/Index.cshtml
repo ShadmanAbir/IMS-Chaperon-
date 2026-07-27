@@ -28,14 +28,15 @@
                     <thead>
                         <tr>
                             <th>Date</th>
-                            <th>Product</th>
+                            <th>Variant</th>
+                            <th>Batch</th>
                             <th>Warehouse</th>
-                            <th>Lot Number</th>
                             <th>Type</th>
                             <th>Reason</th>
-                            <th>Adjustment</th>
+                            <th class="text-end">Before</th>
+                            <th class="text-end">Change</th>
                             <th>Adjusted By</th>
-                            <th>Actions</th>
+                            <th>Description</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -43,82 +44,38 @@
                         {
                             <tr>
                                 <td>@adjustment.AdjustmentDate.ToString("dd/MM/yyyy HH:mm")</td>
-                                <td>@adjustment.Inventory?.Product?.Name</td>
-                                <td>@adjustment.Inventory?.Warehouse?.Name</td>
-                                <td>@adjustment.Inventory?.LotNumber</td>
+                                <td>@adjustment.ProductVariant?.Product?.Name - @adjustment.ProductVariant?.VariantName</td>
+                                <td><code>@adjustment.Batch?.BatchNumber</code></td>
+                                <td>@adjustment.Warehouse?.Name</td>
                                 <td>
-                                    <span class="badge bg-info">@adjustment.Type.ToString()</span>
+                                    <span class="badge @(adjustment.Type == IMS.Models.AdjustmentType.Damaged ? "bg-danger" :
+                                        adjustment.Type == IMS.Models.AdjustmentType.Expired ? "bg-warning text-dark" : "bg-info")">
+                                        @adjustment.Type.ToString()
+                                    </span>
                                 </td>
                                 <td>
                                     <span class="badge bg-secondary">@adjustment.Reason.ToString().Replace("_", " ")</span>
                                 </td>
-                                <td>
-                                    @if (adjustment.AdjustedQuantityInKg != 0)
-                                    {
-                                        <div class="text-@(adjustment.AdjustedQuantityInKg > 0 ? "success" : "danger")">
-                                            KG: @adjustment.AdjustedQuantityInKg
-                                        </div>
-                                    }
-                                    @if (adjustment.AdjustedQuantityInSacks25 != 0)
-                                    {
-                                        <div class="text-@(adjustment.AdjustedQuantityInSacks25 > 0 ? "success" : "danger")">
-                                            25kg Sacks: @adjustment.AdjustedQuantityInSacks25
-                                        </div>
-                                    }
-                                    @if (adjustment.AdjustedQuantityInSacks50 != 0)
-                                    {
-                                        <div class="text-@(adjustment.AdjustedQuantityInSacks50 > 0 ? "success" : "danger")">
-                                            50kg Sacks: @adjustment.AdjustedQuantityInSacks50
-                                        </div>
-                                    }
-                                    @if (adjustment.AdjustedQuantityInTons != 0)
-                                    {
-                                        <div class="text-@(adjustment.AdjustedQuantityInTons > 0 ? "success" : "danger")">
-                                            Tons: @adjustment.AdjustedQuantityInTons
-                                        </div>
-                                    }
-                                    @if (adjustment.AdjustedLooseSacks != 0)
-                                    {
-                                        <div class="text-@(adjustment.AdjustedLooseSacks > 0 ? "success" : "danger")">
-                                            Loose Sacks: @adjustment.AdjustedLooseSacks
-                                        </div>
-                                    }
+                                <td class="text-end">@adjustment.OriginalQuantity</td>
+                                <td class="text-end">
+                                    <span class="text-@(adjustment.QuantityChange > 0 ? "success" : "danger")">
+                                        @(adjustment.QuantityChange > 0 ? "+" : "")@adjustment.QuantityChange pcs
+                                    </span>
                                 </td>
                                 <td>@adjustment.AdjustedBy</td>
-                                <td>
-                                    <button type="button" class="btn btn-sm btn-info" onclick="showDetails(@adjustment.Id)">
-                                        <i class="fas fa-info-circle"></i>
-                                    </button>
-                                </td>
+                                <td class="text-muted small">@adjustment.Description</td>
                             </tr>
                         }
                     </tbody>
                 </table>
             </div>
+            @if (!Model.Any())
+            {
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-sliders-h fa-2x mb-2"></i>
+                    <p>No adjustments recorded yet.</p>
+                </div>
+            }
         </div>
     </div>
 </div>
-
-<!-- Adjustment Details Modal -->
-<div class="modal fade" id="detailsModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Adjustment Details</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body" id="detailsContent">
-                <!-- Content will be loaded dynamically -->
-            </div>
-        </div>
-    </div>
-</div>
-
-@section Scripts {
-    <script>
-        function showDetails(adjustmentId) {
-            // This would typically load the details via AJAX
-            alert('Details feature would load here. In a real implementation, this would show full adjustment details.');
-        }
-    </script>
-}

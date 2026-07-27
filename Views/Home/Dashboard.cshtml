@@ -14,8 +14,8 @@
             </nav>
         </div>
         <div>
-            <a href="#" class="btn btn-modern btn-modern-outline">
-                <i class="fas fa-filter"></i> Filter
+            <a href="@Url.Action("InventoryDashboard", "Home")" class="btn btn-modern btn-modern-outline">
+                <i class="fas fa-warehouse"></i> Inventory Dashboard
             </a>
         </div>
     </div>
@@ -26,8 +26,8 @@
             <div class="stat-card primary">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
-                        <div class="stat-label">Total Items</div>
-                        <div class="stat-value">@Model.ProductCount</div>
+                        <div class="stat-label">Products / Variants</div>
+                        <div class="stat-value">@Model.ProductCount / @Model.VariantCount</div>
                         <a href="@Url.Action("Index", "Product")" class="stat-link">
                             View detail <i class="fas fa-arrow-right"></i>
                         </a>
@@ -39,12 +39,44 @@
             </div>
         </div>
         <div class="col-md-3">
+            <div class="stat-card success">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label">Pieces In Stock</div>
+                        <div class="stat-value">@Model.InventorySummary.TotalPieces.ToString("N0")</div>
+                        <a href="@Url.Action("Index", "Inventory")" class="stat-link">
+                            View detail <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                    <div style="font-size: 2rem; color: var(--success-color); opacity: 0.2;">
+                        <i class="fas fa-cubes"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card info">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label">Stock Value</div>
+                        <div class="stat-value">@Model.InventorySummary.TotalInventoryValue.ToString("C0")</div>
+                        <a href="@Url.Action("Index", "Inventory")" class="stat-link">
+                            View detail <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                    <div style="font-size: 2rem; color: var(--info-color); opacity: 0.2;">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
             <div class="stat-card warning">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
-                        <div class="stat-label">Low-Stock Alerts</div>
+                        <div class="stat-label">Low-Stock Variants</div>
                         <div class="stat-value">@Model.InventorySummary.LowStockCount</div>
-                        <a href="#" class="stat-link">
+                        <a href="@Url.Action("Index", "Inventory")" class="stat-link">
                             View detail <i class="fas fa-arrow-right"></i>
                         </a>
                     </div>
@@ -54,34 +86,54 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="stat-card success">
-                <div class="d-flex justify-content-between align-items-start">
+    </div>
+
+    <!-- Expiry Widgets Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="modern-card h-100" style="border-left: 4px solid var(--danger-color, #dc3545);">
+                <div class="modern-card-body d-flex justify-content-between align-items-center">
                     <div>
-                        <div class="stat-label">To be delivered</div>
-                        <div class="stat-value">@Model.VendorCount</div>
-                        <a href="@Url.Action("Index", "Vendor")" class="stat-link">
-                            View detail <i class="fas fa-arrow-right"></i>
+                        <div class="stat-label">Expired Batches In Stock</div>
+                        <div class="stat-value text-danger">@Model.InventorySummary.ExpiredCount</div>
+                        <a href="@Url.Action("Expired", "Inventory")" class="stat-link">
+                            Review now <i class="fas fa-arrow-right"></i>
                         </a>
                     </div>
-                    <div style="font-size: 2rem; color: var(--success-color); opacity: 0.2;">
-                        <i class="fas fa-truck"></i>
+                    <div style="font-size: 2.5rem; color: #dc3545; opacity: 0.25;">
+                        <i class="fas fa-skull-crossbones"></i>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="stat-card info">
-                <div class="d-flex justify-content-between align-items-start">
+        <div class="col-md-4">
+            <div class="modern-card h-100" style="border-left: 4px solid var(--warning-color, #ffc107);">
+                <div class="modern-card-body d-flex justify-content-between align-items-center">
                     <div>
-                        <div class="stat-label">To be ordered</div>
-                        <div class="stat-value">@Model.CustomerCount</div>
-                        <a href="@Url.Action("Index", "Customer")" class="stat-link">
-                            View detail <i class="fas fa-arrow-right"></i>
+                        <div class="stat-label">Expiring Within 30 Days</div>
+                        <div class="stat-value text-warning">@Model.InventorySummary.ExpiringIn30DaysCount</div>
+                        <a href="@Url.Action("Expiring", "Inventory", new { days = 30 })" class="stat-link">
+                            View batches <i class="fas fa-arrow-right"></i>
                         </a>
                     </div>
-                    <div style="font-size: 2rem; color: var(--info-color); opacity: 0.2;">
-                        <i class="fas fa-shopping-cart"></i>
+                    <div style="font-size: 2.5rem; color: #ffc107; opacity: 0.25;">
+                        <i class="fas fa-hourglass-half"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="modern-card h-100" style="border-left: 4px solid var(--info-color, #17a2b8);">
+                <div class="modern-card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="stat-label">Expiring Within 90 Days</div>
+                        <div class="stat-value text-info">@Model.InventorySummary.ExpiringIn90DaysCount</div>
+                        <a href="@Url.Action("Expiring", "Inventory", new { days = 90 })" class="stat-link">
+                            View batches <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                    <div style="font-size: 2.5rem; color: #17a2b8; opacity: 0.25;">
+                        <i class="fas fa-hourglass-start"></i>
                     </div>
                 </div>
             </div>
@@ -90,34 +142,24 @@
 
     <!-- Main Content Row -->
     <div class="row g-4">
-        <!-- Inventory Plans -->
+        <!-- Recent Transactions -->
         <div class="col-lg-6">
-            <div class="modern-card">
+            <div class="modern-card h-100">
                 <div class="modern-card-header d-flex justify-content-between align-items-center">
-                    <span>Inventory Plans</span>
-                    <a href="@Url.Action("InventoryDashboard", "Home")" class="stat-link">
-                        View detail <i class="fas fa-arrow-right"></i>
-                    </a>
+                    <span>Recent Transactions</span>
                 </div>
                 <div class="modern-card-body">
-                    <p class="text-muted mb-3">This month (3)</p>
-                    
                     @if (Model.RecentTransactions.Any())
                     {
-                        @foreach (var transaction in Model.RecentTransactions.Take(3))
+                        @foreach (var transaction in Model.RecentTransactions)
                         {
                             <div class="inventory-plan-card">
                                 <div class="inventory-plan-icon">
-                                    <i class="fas fa-clipboard-list"></i>
+                                    <i class="fas @(transaction.Type == "Sale" ? "fa-cash-register" : "fa-truck-loading")"></i>
                                 </div>
                                 <div class="inventory-plan-info">
-                                    <div class="inventory-plan-title">[@transaction.TypeName] @transaction.Code</div>
-                                    <div class="inventory-plan-subtitle">@transaction.Date.ToString("MMM dd, yyyy")</div>
-                                    <div class="inventory-plan-progress">
-                                        <div class="progress-modern">
-                                            <div class="progress-bar" style="width: 75%"></div>
-                                        </div>
-                                    </div>
+                                    <div class="inventory-plan-title">@transaction.Code</div>
+                                    <div class="inventory-plan-subtitle">@transaction.Date.ToString("MMM dd, yyyy") &middot; @transaction.Amount.ToString("C")</div>
                                 </div>
                                 <span class="badge badge-modern badge-@transaction.TypeClass">@transaction.TypeName</span>
                             </div>
@@ -127,63 +169,18 @@
                     {
                         <div class="text-center py-4">
                             <i class="fas fa-clipboard-list fa-2x text-muted mb-2"></i>
-                            <p class="text-muted mb-0">No inventory plans this month</p>
+                            <p class="text-muted mb-0">No transactions yet</p>
                         </div>
                     }
-                    
-                    <p class="text-muted mt-3 mb-0">December (0)</p>
                 </div>
             </div>
         </div>
 
-        <!-- Warehouse Detail -->
+        <!-- Top Products by Stock Value -->
         <div class="col-lg-6">
-            <div class="modern-card">
-                <div class="modern-card-header">
-                    Warehouse Detail
-                </div>
-                <div class="modern-card-body text-center">
-                    <!-- Donut Chart Placeholder -->
-                    <div class="position-relative d-inline-block mb-4">
-                        <svg width="200" height="200" viewBox="0 0 200 200">
-                            <circle cx="100" cy="100" r="80" fill="none" stroke="#17a2b8" stroke-width="30" 
-                                    stroke-dasharray="377 503" transform="rotate(-90 100 100)"/>
-                            <circle cx="100" cy="100" r="80" fill="none" stroke="#ffc107" stroke-width="30" 
-                                    stroke-dasharray="126 503" stroke-dashoffset="-377" transform="rotate(-90 100 100)"/>
-                        </svg>
-                        <div class="position-absolute top-50 start-50 translate-middle text-center">
-                            <div class="stat-value" style="font-size: 2rem;">@Model.ProductCount</div>
-                            <div class="stat-label">Total Items</div>
-                        </div>
-                    </div>
-                    
-                    <div class="row text-start">
-                        <div class="col-6">
-                            <div class="d-flex align-items-center gap-2 mb-2">
-                                <div style="width: 12px; height: 12px; background: #17a2b8; border-radius: 50%;"></div>
-                                <span class="text-muted">Warehouse A</span>
-                            </div>
-                            <div class="fw-bold">@Model.WarehouseCount items</div>
-                        </div>
-                        <div class="col-6">
-                            <div class="d-flex align-items-center gap-2 mb-2">
-                                <div style="width: 12px; height: 12px; background: #ffc107; border-radius: 50%;"></div>
-                                <span class="text-muted">Warehouse B</span>
-                            </div>
-                            <div class="fw-bold">@((Model.ProductCount - Model.WarehouseCount) > 0 ? (Model.ProductCount - Model.WarehouseCount) : 0) items</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Top Selling Products -->
-    <div class="row mt-4">
-        <div class="col-12">
-            <div class="modern-card">
+            <div class="modern-card h-100">
                 <div class="modern-card-header d-flex justify-content-between align-items-center">
-                    <span>Top Selling Products</span>
+                    <span>Top Products by Stock Value</span>
                     <a href="@Url.Action("Index", "Product")" class="stat-link">
                         View all <i class="fas fa-arrow-right"></i>
                     </a>
@@ -191,29 +188,38 @@
                 <div class="modern-card-body">
                     @if (Model.TopProducts.Any())
                     {
-                        <div class="product-grid">
-                            @foreach (var product in Model.TopProducts.Take(4))
-                            {
-                                <div class="product-card">
-                                    <div class="product-image-container">
-                                        <img src="https://via.placeholder.com/280x220/17a2b8/ffffff?text=@product.ProductName" alt="@product.ProductName" />
-                                    </div>
-                                    <div class="product-info">
-                                        <div class="product-name">@product.ProductName</div>
-                                        <div class="product-stock">@product.TotalValue.ToString("C") sold</div>
-                                    </div>
-                                </div>
-                            }
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th class="text-end">Pieces</th>
+                                        <th class="text-end">Value</th>
+                                        <th class="text-end">Warehouses</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var product in Model.TopProducts)
+                                    {
+                                        <tr>
+                                            <td>@product.ProductName</td>
+                                            <td class="text-end">@product.TotalQuantity.ToString("N0")</td>
+                                            <td class="text-end">@product.TotalValue.ToString("C")</td>
+                                            <td class="text-end">@product.WarehouseCount</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
                         </div>
                     }
                     else
                     {
                         <div class="empty-state">
                             <i class="fas fa-box-open"></i>
-                            <h4>No Products Found</h4>
-                            <p>Start adding products to see them here</p>
-                            <a href="@Url.Action("Create", "Product")" class="btn btn-modern btn-modern-primary">
-                                <i class="fas fa-plus"></i> Add Product
+                            <h4>No Stock Found</h4>
+                            <p>Purchase stock to see products here</p>
+                            <a href="@Url.Action("Create", "Purchase")" class="btn btn-modern btn-modern-primary">
+                                <i class="fas fa-plus"></i> New Purchase
                             </a>
                         </div>
                     }
@@ -221,10 +227,87 @@
             </div>
         </div>
     </div>
-</div>
 
-@section Scripts {
-    <script>
-        // Add any dashboard-specific JavaScript here
-    </script>
-}
+    <!-- Stock by Batch (earliest expiry first) -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="modern-card">
+                <div class="modern-card-header d-flex justify-content-between align-items-center">
+                    <span>Stock by Batch (Earliest Expiry First)</span>
+                    <a href="@Url.Action("Index", "Inventory")" class="stat-link">
+                        View all <i class="fas fa-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="modern-card-body">
+                    @if (Model.InventoryItems.Any(i => i.Quantity > 0))
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Variant</th>
+                                        <th>Warehouse</th>
+                                        <th>Batch</th>
+                                        <th>Expiry</th>
+                                        <th class="text-end">Qty</th>
+                                        <th class="text-end">Value</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model.InventoryItems.Where(i => i.Quantity > 0).Take(10))
+                                    {
+                                        <tr>
+                                            <td>@item.ProductName</td>
+                                            <td>@item.VariantName <small class="text-muted">(@item.Sku)</small></td>
+                                            <td>@item.WarehouseName</td>
+                                            <td><code>@item.BatchNumber</code></td>
+                                            <td>
+                                                @if (item.ExpiryDate.HasValue)
+                                                {
+                                                    @item.ExpiryDate.Value.ToString("MMM dd, yyyy")
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">No expiry</span>
+                                                }
+                                            </td>
+                                            <td class="text-end">@item.Quantity.ToString("N0")</td>
+                                            <td class="text-end">@item.Value.ToString("C")</td>
+                                            <td>
+                                                @switch (item.Status)
+                                                {
+                                                    case "Expired":
+                                                        <span class="badge bg-danger">Expired</span>
+                                                        break;
+                                                    case "Expiring Soon":
+                                                        <span class="badge bg-warning text-dark">Expiring Soon</span>
+                                                        break;
+                                                    case "Low Stock":
+                                                        <span class="badge bg-secondary">Low Stock</span>
+                                                        break;
+                                                    default:
+                                                        <span class="badge bg-success">In Stock</span>
+                                                        break;
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="empty-state">
+                            <i class="fas fa-boxes"></i>
+                            <h4>No Stock On Hand</h4>
+                            <p>Record a purchase to start tracking batches and expiries</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

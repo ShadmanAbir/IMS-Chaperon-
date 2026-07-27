@@ -1,0 +1,145 @@
+@model IMS.ViewModels.RepackViewModel
+@{
+    ViewData["Title"] = "Execute Repack";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-random me-2"></i>Execute Repack</h2>
+    <a asp-action="Index" class="btn btn-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+</div>
+
+<div class="row">
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-body">
+                <form asp-action="Repack" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="PackConversionId" class="form-label">Conversion Rule</label>
+                        <select asp-for="PackConversionId" class="form-select" asp-items="Model.Rules" id="ruleSelect">
+                            <option value="">-- Select Rule --</option>
+                        </select>
+                        <span asp-validation-for="PackConversionId" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label d-block">Direction</label>
+                        <div class="btn-group" role="group">
+                            <input type="radio" class="btn-check" asp-for="Reverse" value="false" id="dirForward" checked="@(!Model.Reverse)" />
+                            <label class="btn btn-outline-primary" for="dirForward" id="dirForwardLabel">Forward (as defined)</label>
+                            <input type="radio" class="btn-check" asp-for="Reverse" value="true" id="dirReverse" checked="@Model.Reverse" />
+                            <label class="btn btn-outline-primary" for="dirReverse" id="dirReverseLabel">Reverse</label>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="WarehouseId" class="form-label">Warehouse</label>
+                        <select asp-for="WarehouseId" class="form-select" asp-items="Model.Warehouses" id="warehouseSelect">
+                            <option value="">-- Select Warehouse --</option>
+                        </select>
+                        <span asp-validation-for="WarehouseId" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="SourceBatchId" class="form-label">Source Batch</label>
+                        <select asp-for="SourceBatchId" class="form-select" id="batchSelect">
+                            <option value="">-- Select rule & warehouse first --</option>
+                        </select>
+                        <span asp-validation-for="SourceBatchId" class="text-danger"></span>
+                        <small class="text-muted">Shows batches of the source variant with available stock (earliest expiry first).</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Multiplier" class="form-label">Times to Apply</label>
+                        <input asp-for="Multiplier" type="number" min="1" class="form-control" id="multiplierInput" />
+                        <span asp-validation-for="Multiplier" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Notes" class="form-label">Notes</label>
+                        <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-success"><i class="fas fa-random me-1"></i>Execute Repack</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-header"><strong>Preview</strong></div>
+            <div class="card-body" id="previewBox">
+                <p class="text-muted mb-0">Select a rule to see what this repack will do.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const ruleSelect = document.getElementById('ruleSelect');
+            const warehouseSelect = document.getElementById('warehouseSelect');
+            const batchSelect = document.getElementById('batchSelect');
+            const multiplierInput = document.getElementById('multiplierInput');
+            const previewBox = document.getElementById('previewBox');
+            const selectedBatch = '@Model.SourceBatchId';
+            let ruleInfo = null;
+
+            function isReverse() {
+                return document.getElementById('dirReverse').checked;
+            }
+
+            function loadRuleInfo() {
+                ruleInfo = null;
+                if (!ruleSelect.value) { updatePreview(); return; }
+                fetch('@Url.Action("GetRuleInfo")?ruleId=' + ruleSelect.value + '&reverse=' + isReverse())
+                    .then(r => r.ok ? r.json() : null)
+                    .then(info => {
+                        ruleInfo = info;
+                        updatePreview();
+                    });
+            }
+
+            function loadBatches(preselect) {
+                batchSelect.innerHTML = '<option value="">-- Select Batch --</option>';
+                if (!ruleSelect.value || !warehouseSelect.value) return;
+                fetch('@Url.Action("GetSourceBatches")?ruleId=' + ruleSelect.value + '&reverse=' + isReverse() + '&warehouseId=' + warehouseSelect.value)
+                    .then(r => r.ok ? r.json() : [])
+                    .then(batches => {
+                        batches.forEach(b => {
+                            const expiry = b.expiryDate ? new Date(b.expiryDate).toISOString().slice(0, 10) : 'no expiry';
+                            batchSelect.add(new Option(b.batchNumber + ' | ' + expiry + ' | ' + b.quantity + ' pcs', b.batchId));
+                        });
+                        if (preselect && selectedBatch !== '0') batchSelect.value = selectedBatch;
+                    });
+            }
+
+            function updatePreview() {
+                if (!ruleInfo) {
+                    previewBox.innerHTML = '<p class="text-muted mb-0">Select a rule to see what this repack will do.</p>';
+                    return;
+                }
+                const times = parseInt(multiplierInput.value) || 1;
+                const consume = ruleInfo.sourceQty * times;
+                const produce = ruleInfo.targetQty * times;
+                previewBox.innerHTML =
+                    '<p class="mb-2"><span class="badge bg-danger me-1">-' + consume + '</span> ' + ruleInfo.sourceVariantName + '</p>' +
+                    '<p class="mb-2"><i class="fas fa-arrow-down text-muted"></i></p>' +
+                    '<p class="mb-0"><span class="badge bg-success me-1">+' + produce + '</span> ' + ruleInfo.targetVariantName + '</p>' +
+                    '<hr /><small class="text-muted">The new stock goes to a batch inheriting the source batch number and expiry.</small>';
+            }
+
+            ruleSelect.addEventListener('change', () => { loadRuleInfo(); loadBatches(false); });
+            warehouseSelect.addEventListener('change', () => loadBatches(false));
+            document.getElementById('dirForward').addEventListener('change', () => { loadRuleInfo(); loadBatches(false); });
+            document.getElementById('dirReverse').addEventListener('change', () => { loadRuleInfo(); loadBatches(false); });
+            multiplierInput.addEventListener('input', updatePreview);
+
+            if (ruleSelect.value) { loadRuleInfo(); loadBatches(true); }
+        })();
+    </script>
+}

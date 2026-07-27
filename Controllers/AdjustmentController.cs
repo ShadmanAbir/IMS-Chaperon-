@@ -22,11 +22,10 @@ namespace IMS.Controllers
         public async Task<IActionResult> Index()
         {
             var adjustments = await _context.InventoryAdjustments
-                .Include(a => a.Inventory)
-                .ThenInclude(i => i.Product)
-                .Include(a => a.Inventory)
-                .ThenInclude(i => i.Warehouse)
-                .Include(a => a.TargetWarehouse)
+                .Include(a => a.ProductVariant)
+                .ThenInclude(v => v!.Product)
+                .Include(a => a.Batch)
+                .Include(a => a.Warehouse)
                 .OrderByDescending(a => a.AdjustmentDate)
                 .ToListAsync();
 
@@ -35,28 +34,8 @@ namespace IMS.Controllers
 
         public async Task<IActionResult> Create()
         {
-            var viewModel = new AdjustmentViewModel
-            {
-                Warehouses = await _context.Warehouses
-                    .Where(w => w.IsActive && !w.IsDeleted)
-                    .OrderBy(w => w.Name)
-                    .ToListAsync(),
-                AdjustmentTypes = Enum.GetValues(typeof(AdjustmentType))
-                    .Cast<AdjustmentType>()
-                    .Select(t => new SelectListItem
-                    {
-                        Value = t.ToString(),
-                        Text = t.ToString()
-                    }).ToList(),
-                AdjustmentReasons = Enum.GetValues(typeof(AdjustmentReason))
-                    .Cast<AdjustmentReason>()
-                    .Select(r => new SelectListItem
-                    {
-                        Value = r.ToString(),
-                        Text = r.ToString().Replace("_", " ")
-                    }).ToList()
-            };
-
+            var viewModel = new AdjustmentViewModel();
+            await LoadDropdownsAsync(viewModel);
             return View(viewModel);
         }
 
@@ -64,50 +43,90 @@ namespace IMS.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(AdjustmentViewModel model)
         {
-            if (!ModelState.IsValid)
+            if (model.InventoryId == 0)
             {
-                // Reload dropdown data
-                model.Warehouses = await _context.Warehouses
-                    .Where(w => w.IsActive && !w.IsDeleted)
-                    .OrderBy(w => w.Name)
-                    .ToListAsync();
-                model.AdjustmentTypes = Enum.GetValues(typeof(AdjustmentType))
-                    .Cast<AdjustmentType>()
-                    .Select(t => new SelectListItem
-                    {
-                        Value = t.ToString(),
-                        Text = t.ToString()
-                    }).ToList();
-                model.AdjustmentReasons = Enum.GetValues(typeof(AdjustmentReason))
-                    .Cast<AdjustmentReason>()
-                    .Select(r => new SelectListItem
-                    {
-                        Value = r.ToString(),
-                        Text = r.ToString().Replace("_", " ")
-                    }).ToList();
-                return View(model);
+                ModelState.AddModelError("", "Select a stock row (variant + batch) to adjust.");
             }
 
-            try
+            if (ModelState.IsValid)
             {
-                var result = await _inventoryService.ProcessInventoryAdjustmentAsync(model);
-                if (result.IsSuccess)
+                try
                 {
-                    TempData["SuccessMessage"] = "Inventory adjustment processed successfully.";
-                    return RedirectToAction(nameof(Index));
-                }
-                else
-                {
+                    var adjustedBy = User.Identity?.Name ?? "System";
+                    var result = await _inventoryService.ProcessInventoryAdjustmentAsync(model, adjustedBy);
+                    if (result.IsSuccess)
+                    {
+                        TempData["SuccessMessage"] = "Inventory adjustment processed successfully.";
+                        return RedirectToAction(nameof(Index));
+                    }
+
                     ModelState.AddModelError("", result.ErrorMessage ?? "Failed to process adjustment.");
                 }
-            }
-            catch (Exception ex)
-            {
-                ModelState.AddModelError("", $"Error processing adjustment: {ex.Message}");
+                catch (Exception ex)
+                {
+                    ModelState.AddModelError("", $"Error processing adjustment: {ex.Message}");
+                }
             }
 
-            // Reload dropdown data if there's an error
-            model.Warehouses = await _context.Warehouses
+            await LoadDropdownsAsync(model);
+            return View(model);
+        }
+
+        // AJAX: stock rows (variant + batch) in a warehouse
+        public async Task<IActionResult> GetInventoryItems(int warehouseId)
+        {
+            var inventories = await _context.Inventories
+                .Include(i => i.ProductVariant)
+                .ThenInclude(v => v!.Product)
+                .Include(i => i.Batch)
+                .Where(i => i.WarehouseId == warehouseId && i.IsActive && !i.IsDeleted && i.Quantity > 0)
+                .OrderBy(i => i.ProductVariant!.Product!.Name)
+                .Select(i => new
+                {
+                    i.InventoryId,
+                    variantName = i.ProductVariant!.Product!.Name + " - " + i.ProductVariant.VariantName,
+                    batchNumber = i.Batch!.BatchNumber,
+                    expiryDate = i.Batch.ExpiryDate != null ? i.Batch.ExpiryDate.Value.ToString("yyyy-MM-dd") : null,
+                    i.Quantity
+                })
+                .ToListAsync();
+
+            return Json(inventories);
+        }
+
+        // AJAX: details of one stock row
+        public async Task<IActionResult> GetInventoryDetails(int inventoryId)
+        {
+            var inventory = await _context.Inventories
+                .Include(i => i.ProductVariant)
+                .ThenInclude(v => v!.Product)
+                .Include(i => i.Batch)
+                .Include(i => i.Warehouse)
+                .FirstOrDefaultAsync(i => i.InventoryId == inventoryId);
+
+            if (inventory == null)
+            {
+                return Json(new { success = false, message = "Inventory not found" });
+            }
+
+            return Json(new
+            {
+                success = true,
+                inventory = new
+                {
+                    inventory.InventoryId,
+                    variantName = inventory.ProductVariant!.Product!.Name + " - " + inventory.ProductVariant.VariantName,
+                    warehouseName = inventory.Warehouse?.Name,
+                    batchNumber = inventory.Batch?.BatchNumber,
+                    expiryDate = inventory.Batch?.ExpiryDate?.ToString("yyyy-MM-dd"),
+                    inventory.Quantity
+                }
+            });
+        }
+
+        private async Task LoadDropdownsAsync(AdjustmentViewModel model)
+        {
+            ViewBag.Warehouses = await _context.Warehouses
                 .Where(w => w.IsActive && !w.IsDeleted)
                 .OrderBy(w => w.Name)
                 .ToListAsync();
@@ -125,59 +144,6 @@ namespace IMS.Controllers
                     Value = r.ToString(),
                     Text = r.ToString().Replace("_", " ")
                 }).ToList();
-
-            return View(model);
-        }
-
-        public async Task<IActionResult> GetInventoryItems(int warehouseId)
-        {
-            var inventories = await _context.Inventories
-                .Include(i => i.Product)
-                .Where(i => i.WarehouseId == warehouseId && i.IsActive && !i.IsDeleted)
-                .Select(i => new
-                {
-                    i.InventoryId,
-                    ProductName = i.Product!.Name,
-                    i.LotNumber,
-                    i.QuantityInKg,
-                    i.QuantityInSacks25,
-                    i.QuantityInSacks50,
-                    i.QuantityInTons,
-                    i.LooseSacks
-                })
-                .ToListAsync();
-
-            return Json(inventories);
-        }
-
-        public async Task<IActionResult> GetInventoryDetails(int inventoryId)
-        {
-            var inventory = await _context.Inventories
-                .Include(i => i.Product)
-                .Include(i => i.Warehouse)
-                .FirstOrDefaultAsync(i => i.InventoryId == inventoryId);
-
-            if (inventory == null)
-            {
-                return Json(new { success = false, message = "Inventory not found" });
-            }
-
-            return Json(new
-            {
-                success = true,
-                inventory = new
-                {
-                    inventory.InventoryId,
-                    ProductName = inventory.Product?.Name,
-                    WarehouseName = inventory.Warehouse?.Name,
-                    inventory.LotNumber,
-                    inventory.QuantityInKg,
-                    inventory.QuantityInSacks25,
-                    inventory.QuantityInSacks50,
-                    inventory.QuantityInTons,
-                    inventory.LooseSacks
-                }
-            });
         }
     }
 }

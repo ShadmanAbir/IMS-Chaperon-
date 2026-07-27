@@ -20,10 +20,10 @@ namespace IMS.Models
         [StringLength(200)]
         public string? Description { get; set; }
 
-        public decimal Capacity { get; set; } = 0; // Warehouse capacity in sacks (25kg/50kg)
+        public decimal Capacity { get; set; } = 0; // Warehouse capacity in storage units (pieces)
 
         public bool IsActive { get; set; } = true;
 
-        public virtual ICollection<Product> Products { get; set; } = new List<Product>();
+        public virtual ICollection<Inventory> Inventories { get; set; } = new List<Inventory>();
     }
 }
